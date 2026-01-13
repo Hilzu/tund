@@ -1,5 +1,5 @@
 {
-  "name": "tundi",
+  "name": "tund",
   "version": "0.0.0",
   "description": "",
   "main": "src/main.ts",
@@ -13,8 +13,8 @@
   },
   "scripts": {
     "dev": "node --watch --watch-preserve-output --env-file .env .",
-    "docker:build": "docker build --tag tundi .",
-    "docker:run": "docker run --init --interactive --tty --publish 3000:3000 tundi",
+    "docker:build": "docker build --tag tund .",
+    "docker:run": "docker run --init --interactive --tty --publish 3000:3000 tund",
     "fix": "node --run format && node --run fix:lint",
     "fix:lint": "eslint --fix .",
     "format": "prettier --write .",

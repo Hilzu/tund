@@ -1,4 +1,4 @@
-# tundi
+# tund
 
 This project was bootstrapped with [create-ts-node](https://www.npmjs.com/package/create-ts-node).
 
