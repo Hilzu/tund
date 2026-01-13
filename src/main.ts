@@ -1,5 +1,5 @@
-import { server } from "./api/server.js";
-import { port } from "./config.js";
+import { server } from "./api/server.ts";
+import { port } from "./config.ts";
 import packageJson from "../package.json" with { type: "json" };
 
 console.log(`Starting ${packageJson.name} v${packageJson.version}...`);

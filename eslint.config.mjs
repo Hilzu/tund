@@ -34,6 +34,7 @@ export default tsEslint.config(
   nodePlugin.configs["flat/recommended"],
   {
     rules: {
+      "@typescript-eslint/consistent-type-exports": "error",
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/no-import-type-side-effects": "error",
       "@typescript-eslint/no-unused-vars": [
@@ -41,6 +42,12 @@ export default tsEslint.config(
         { argsIgnorePattern: "^_" },
       ],
       "n/prefer-node-protocol": "error",
+      "n/file-extension-in-import": ["error", "always"],
+    },
+    settings: {
+      n: {
+        typescriptExtensionMap: [".ts"],
+      },
     },
   },
   {

@@ -1,15 +1,4 @@
-ARG NODE_VERSION=24
-
-
-FROM node:${NODE_VERSION} AS build
-ENV NODE_ENV=development
-WORKDIR /opt/build
-RUN npm install -g pnpm@10
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
-COPY . .
-RUN node --run build
-
+ARG NODE_VERSION=25
 
 FROM node:${NODE_VERSION} AS deps
 ENV NODE_ENV=production
@@ -24,9 +13,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 WORKDIR /opt/app
 
-COPY package.json pnpm-lock.yaml ./
 COPY --from=deps /opt/deps/node_modules ./node_modules
-COPY --from=build /opt/build/dist ./dist
+COPY . .
 
 USER node:node
 EXPOSE 3000

@@ -11,10 +11,6 @@ pnpm dev
 pnpm test
 # Format code using prettier
 pnpm format
-# Build project for production
-pnpm build
-# Clean all build artefacts
-pnpm clean
 # Run project in production mode
 pnpm start
 # Automatically fix linting and formatting issues

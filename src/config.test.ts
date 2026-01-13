@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getEnv } from "./config.js";
+import { getEnv } from "./config.ts";
 
 await test("getEnv", async (t) => {
   await t.test("should return the value of the environment variable", (_t) => {
