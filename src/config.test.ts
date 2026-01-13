@@ -1,5 +1,5 @@
-import test from "node:test";
-import assert from "node:assert/strict";
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
 import { getEnv } from "./config.ts";
 
 await test("getEnv", async (t) => {
