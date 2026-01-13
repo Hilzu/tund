@@ -20,7 +20,7 @@
     "format": "prettier --write .",
     "start": "node .",
     "test": "concurrently --group node:test:* && node --run test-node",
-    "test-node": "node --test --test-reporter spec --env-file .env \"src/**/*.test.ts\"",
+    "test-node": "NODE_ENV=test node --test --test-reporter spec --env-file .env \"src/**/*.test.ts\"",
     "test:format": "prettier --check .",
     "test:lint": "eslint .",
     "test:types": "tsc --noEmit --pretty"
