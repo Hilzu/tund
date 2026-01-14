@@ -1,3 +1,6 @@
 minimumReleaseAge: 1440
 
+onlyBuiltDependencies:
+  - unrs-resolver
+
 trustPolicy: no-downgrade

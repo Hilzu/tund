@@ -1,10 +1,12 @@
 import js from "@eslint/js";
-import tsEslint from "typescript-eslint";
+import { configs as tsConfigs } from "typescript-eslint";
 import prettier from "eslint-config-prettier/flat";
 import nodePlugin from "eslint-plugin-n";
 import globals from "globals";
+import { importX } from "eslint-plugin-import-x";
+import { defineConfig } from "eslint/config";
 
-export default tsEslint.config(
+export default defineConfig(
   // https://eslint.org/docs/latest/use/configure/ignore
   {
     ignores: ["**/dist/"],
@@ -14,11 +16,14 @@ export default tsEslint.config(
 
   // Rules enabled by this config in addition to recommended: https://typescript-eslint.io/rules/?=xrecommended-strict
   // Replace this with tsEslint.configs.recommendedTypeChecked, if you want to include recommended rules only
-  tsEslint.configs.strictTypeChecked,
+  tsConfigs.strictTypeChecked,
 
   // Rules enabled by this config: https://typescript-eslint.io/rules/?=stylistic
   // Remove this if you don't want to include stylistic rules
-  tsEslint.configs.stylisticTypeChecked,
+  tsConfigs.stylisticTypeChecked,
+
+  importX.flatConfigs.recommended,
+  importX.flatConfigs.typescript,
 
   {
     languageOptions: {
@@ -41,8 +46,13 @@ export default tsEslint.config(
         "error",
         { argsIgnorePattern: "^_" },
       ],
-      "n/prefer-node-protocol": "error",
+      "import-x/order": "error",
       "n/file-extension-in-import": ["error", "always"],
+      "n/no-unsupported-features/node-builtins": [
+        "error",
+        { ignores: ["import.meta.main", "sqlite"] },
+      ],
+      "n/prefer-node-protocol": "error",
     },
     settings: {
       n: {
@@ -52,7 +62,7 @@ export default tsEslint.config(
   },
   {
     files: ["**/*.mjs", "**/*.cjs", "**/*.js"],
-    ...tsEslint.configs.disableTypeChecked,
+    ...tsConfigs.disableTypeChecked,
   },
   prettier,
 );
