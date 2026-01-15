@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { executeSQL } from "../db/db.ts";
+import { exec, executeSQL } from "../db/db.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -10,13 +10,13 @@ const { values: args } = parseArgs({
 });
 
 const main = async () => {
-  let sql: string;
-  if (args.command) sql = args.command;
-  else if (args.file) sql = await readFile(args.file, "utf-8");
-  else throw new Error("Either --file or --command must be provided");
-
-  const rows = executeSQL(sql);
-  console.table(rows);
+  if (args.command) {
+    const rows = executeSQL(args.command);
+    console.table(rows);
+  } else if (args.file) {
+    const sql = await readFile(args.file, "utf-8");
+    exec(sql);
+  } else throw new Error("Either --file or --command must be provided");
 };
 
 if (import.meta.main) await main();

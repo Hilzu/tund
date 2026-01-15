@@ -20,6 +20,10 @@ export const executeSQL = (
   return stmt.all(params);
 };
 
+export const exec = (sql: string): void => {
+  db.exec(sql);
+};
+
 exitHook(() => {
   db.close();
 });
