@@ -6,6 +6,7 @@ import {
   type IGenericSqlite,
   parseBigInt,
 } from "kysely-generic-sqlite";
+import exitHook from "exit-hook";
 import { databaseFile } from "../config.ts";
 
 const parseBigIntSafe = (value: number | bigint): bigint => {
@@ -56,3 +57,7 @@ export const db = new Kysely({
 export const executeSQL = (sql: string) => {
   return db.executeQuery(CompiledQuery.raw(sql));
 };
+
+exitHook(() => {
+  void db.destroy();
+});
