@@ -1,7 +1,7 @@
 CREATE TABLE app_user (
   user_id INTEGER PRIMARY KEY,
   created_at TEXT NOT NULL
-    DEFAULT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', created_at) = created_at),
   updated_at TEXT
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
@@ -23,7 +23,7 @@ END;
 CREATE TABLE customer (
   customer_id INTEGER PRIMARY KEY,
   created_at TEXT NOT NULL
-    DEFAULT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', created_at) = created_at),
   updated_at TEXT
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
@@ -45,7 +45,7 @@ END;
 CREATE TABLE code (
   code_id INTEGER PRIMARY KEY,
   created_at TEXT NOT NULL
-    DEFAULT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', created_at) = created_at),
   updated_at TEXT
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
@@ -72,7 +72,7 @@ CREATE INDEX idx_code_customer_id ON code(customer_id);
 CREATE TABLE time_entry (
   time_entry_id INTEGER PRIMARY KEY,
   created_at TEXT NOT NULL
-    DEFAULT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', created_at) = created_at),
   updated_at TEXT
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
