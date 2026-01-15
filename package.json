@@ -43,8 +43,6 @@
     "typescript-eslint": "^8.53.0"
   },
   "dependencies": {
-    "exit-hook": "^5.0.1",
-    "kysely": "^0.28.9",
-    "kysely-generic-sqlite": "^1.2.1"
+    "exit-hook": "^5.0.1"
   }
 }

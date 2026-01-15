@@ -15,8 +15,8 @@ const main = async () => {
   else if (args.file) sql = await readFile(args.file, "utf-8");
   else throw new Error("Either --file or --command must be provided");
 
-  const result = await executeSQL(sql);
-  console.table(result.rows);
+  const rows = executeSQL(sql);
+  console.table(rows);
 };
 
 if (import.meta.main) await main();
