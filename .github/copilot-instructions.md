@@ -1,0 +1,4 @@
+- The database used in the project is SQLite. Use its dialect in queries.
+- Use modern JavaScript and Node.js features.
+- Prefer using async/await for asynchronous operations.
+- Prefer native Node.js modules and features over third-party libraries when possible.
