@@ -28,4 +28,7 @@ export const nodeEnv = getNodeEnv();
 // The deployment environment, e.g. "staging" or "production"
 export const appEnv = getEnv("APP_ENV", "development");
 
-export const databaseFile = getEnv("DATABASE_FILE", "./db.sqlite");
+export const databaseFile = getEnv(
+  "DATABASE_FILE",
+  "./resources/database/db.sqlite",
+);
