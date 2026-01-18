@@ -10,7 +10,7 @@ RUN pnpm install --frozen-lockfile --prod && mkdir -p node_modules
 
 FROM node:${NODE_VERSION}-slim AS app
 ENV NODE_ENV=production
-ENV PORT=3000
+ENV PORT=8863
 ENV DATABASE_FILE=/var/lib/tund/db.sqlite
 WORKDIR /opt/app
 
@@ -18,5 +18,5 @@ COPY --from=deps /opt/deps/node_modules ./node_modules
 COPY . .
 
 USER node:node
-EXPOSE 3000
+EXPOSE 8863
 CMD ["node", "--run", "start"]
