@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { exec, executeSQL } from "../db/db.ts";
+import { logger } from "../logger.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -12,7 +13,7 @@ const { values: args } = parseArgs({
 const main = async () => {
   if (args.command) {
     const rows = executeSQL(args.command);
-    console.table(rows);
+    logger.table(rows);
   } else if (args.file) {
     const sql = await readFile(args.file, "utf-8");
     exec(sql);

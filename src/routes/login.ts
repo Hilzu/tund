@@ -17,7 +17,6 @@ loginRouter.post("/", (req, res, next) => {
   const result = Login.safeParse(req.body);
   if (!result.success) {
     const error = z.treeifyError(result.error);
-    console.log(error);
     res.status(400).render("login", {
       errors: error.errors,
       fieldErrors: error.properties,

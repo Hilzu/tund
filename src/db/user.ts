@@ -1,4 +1,5 @@
 import { argon2Sync, randomBytes } from "node:crypto";
+import { logger } from "../logger.ts";
 import { loadQueryFromString } from "./db.ts";
 
 const hashPassword = (
@@ -55,11 +56,11 @@ export const validateUserCredentials = (
   const [, algorithm, _version, _params, saltB64, hashB64] =
     user.passwordHash.split("$");
   if (algorithm !== "argon2id") {
-    console.log(`Unsupported password hashing algorithm`, { algorithm });
+    logger.info(`Unsupported password hashing algorithm`, { algorithm });
     return undefined;
   }
   if (!saltB64 || !hashB64) {
-    console.log(`Invalid password hash format`);
+    logger.info(`Invalid password hash format`);
     return undefined;
   }
 

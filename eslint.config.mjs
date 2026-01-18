@@ -53,6 +53,7 @@ export default defineConfig(
         { ignores: ["import.meta.main", "sqlite"] },
       ],
       "n/prefer-node-protocol": "error",
+      "no-console": "error",
     },
     settings: {
       n: {
