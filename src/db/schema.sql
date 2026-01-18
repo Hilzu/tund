@@ -6,7 +6,6 @@ CREATE TABLE app_user (
   updated_at TEXT
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   password_hash TEXT NOT NULL
 ) STRICT;
 
@@ -18,6 +17,19 @@ BEGIN
   SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
   WHERE user_id = OLD.user_id;
 END;
+
+
+CREATE TABLE session (
+  session_id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL
+    DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', created_at) = created_at),
+  updated_at TEXT
+    CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
+  user_id INTEGER REFERENCES app_user(user_id),
+  cookie TEXT NOT NULL
+    CHECK (json_valid(cookie))
+) STRICT;
 
 
 CREATE TABLE customer (

@@ -32,3 +32,7 @@ export const databaseFile = getEnv(
   "DATABASE_FILE",
   "./resources/database/db.sqlite",
 );
+
+export const origin = new URL(getEnv("ORIGIN"));
+
+export const cookieSecret = getEnv("COOKIE_SECRET");

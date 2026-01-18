@@ -1,3 +1,5 @@
 dist/
 node_modules/
 pnpm-lock.yaml
+# Prettier only supports handlebars as implemented in Glimmer
+*.hbs

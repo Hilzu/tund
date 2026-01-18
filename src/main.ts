@@ -1,10 +1,14 @@
 import { constants } from "node:os";
 import exitHook from "exit-hook";
+import * as z from "zod";
+import { fi } from "zod/locales";
 import packageJson from "../package.json" with { type: "json" };
-import { app } from "./api/app.ts";
+import { app } from "./app.ts";
 import { port } from "./config.ts";
 
 console.log(`Starting ${packageJson.name} v${packageJson.version}...`);
+
+z.config(fi());
 
 const server = app.listen(port, (err) => {
   if (err) {

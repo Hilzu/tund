@@ -1,0 +1,11 @@
+<main class="container-fluid">
+  <h1>Tund</h1>
+  {{#user}}
+    <p>Tervetuloa takaisin, {{username}}!</p>
+    <a href="/logout">Kirjaudu ulos</a>
+  {{/user}}
+  {{^user}}
+    <p>Ole hyvä ja kirjaudu sisään jatkaaksesi tuntikirjauksia.</p>
+    <a href="/login">Kirjaudu sisään</a>
+  {{/user}}
+</main>

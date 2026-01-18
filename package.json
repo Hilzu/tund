@@ -12,6 +12,7 @@
     "pnpm": "^10.28.0"
   },
   "scripts": {
+    "cli:create-user": "node --env-file .env ./src/cli/create-user.ts",
     "cli:run-sql": "node --env-file .env ./src/cli/run-sql.ts",
     "dev": "concurrently node:dev:*",
     "dev:tsc": "tsc --noEmit --watch --preserveWatchOutput --pretty",
@@ -31,6 +32,8 @@
   "devDependencies": {
     "@eslint/js": "^9.39.2",
     "@types/express": "^5.0.6",
+    "@types/express-session": "^1.18.2",
+    "@types/hbs": "^4.0.5",
     "@types/node": "^25.0.6",
     "concurrently": "^9.2.1",
     "eslint": "^9.39.2",
@@ -44,7 +47,11 @@
     "typescript-eslint": "^8.53.0"
   },
   "dependencies": {
+    "@picocss/pico": "^2.1.1",
     "exit-hook": "^5.0.1",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "express-session": "^1.18.2",
+    "hbs": "^4.2.0",
+    "zod": "^4.3.5"
   }
 }
