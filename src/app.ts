@@ -7,6 +7,7 @@ import { SessionStore } from "./session-store.ts";
 import { loginRouter } from "./routes/login.ts";
 import { getUserByID } from "./db/user.ts";
 import { logoutRouter } from "./routes/logout.ts";
+import { errorHandler, logRequests } from "./log-requests.ts";
 
 export const app = express();
 
@@ -15,6 +16,8 @@ app.set("view engine", "hbs");
 app.engine("hbs", hbs.__express);
 app.set("view options", { layout: "layout" });
 hbs.localsAsTemplateData(app);
+
+app.use(logRequests());
 
 app.use(express.static("public"));
 
@@ -51,3 +54,5 @@ app.use("/logout", logoutRouter);
 app.get("/", (req, res) => {
   res.render("index");
 });
+
+app.use(errorHandler);

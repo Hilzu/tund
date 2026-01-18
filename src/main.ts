@@ -13,7 +13,7 @@ z.config(fi());
 
 const server = app.listen(port, (err) => {
   if (err) {
-    logger.error("Error starting server:", err);
+    logger.error("Error starting server:", { err });
     throw new Error("Failed to start server");
   }
   logger.info("Server listening", server.address());
