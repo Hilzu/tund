@@ -1,5 +1,7 @@
 /* eslint-disable no-console */
 
+import { styleText } from "node:util";
+
 const stringifyData = (data: Record<string, unknown>): string => {
   return Object.entries(data)
     .map(([key, value]) => {
@@ -18,23 +20,46 @@ const stringifyData = (data: Record<string, unknown>): string => {
     .join(" ");
 };
 
+const dateTimeFormat = new Intl.DateTimeFormat("en-gb", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour12: false,
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  fractionalSecondDigits: 3,
+});
+
+const log = (
+  level: string,
+  message: string,
+  data?: Record<string, unknown>,
+  err?: unknown,
+) => {
+  const timestamp = dateTimeFormat.format(new Date());
+  const l = level.toUpperCase();
+  const levelColor =
+    l === "INFO" ? "green"
+    : l === "WARN" ? "yellow"
+    : l === "ERROR" ? "red"
+    : "white";
+  const logMessage = `[${styleText("gray", timestamp)}] [${styleText(levelColor, l)}] ${styleText("blueBright", message)}`;
+  if (data && err) console.log(logMessage, stringifyData(data), err);
+  else if (data) console.log(logMessage, stringifyData(data));
+  else if (err) console.log(logMessage, err);
+  else console.log(logMessage);
+};
+
 export const logger = {
   info: (message: string, data?: Record<string, unknown>) => {
-    if (data) console.log(message, stringifyData(data));
-    else console.log(message);
+    log("info", message, data);
   },
   warn: (message: string, data?: Record<string, unknown>) => {
-    if (data) console.warn(message, stringifyData(data));
-    else console.warn(message);
+    log("warn", message, data);
   },
-  error: (
-    message: string,
-    data?: { data?: Record<string, unknown>; err: unknown },
-  ) => {
-    if (data) {
-      if (data.data) console.error(message, stringifyData(data.data), data.err);
-      else console.error(message, data.err);
-    } else console.error(message);
+  error: (message: string, err: unknown, data?: Record<string, unknown>) => {
+    log("error", message, data, err);
   },
   table: (data: unknown) => {
     console.table(data);

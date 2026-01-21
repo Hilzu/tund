@@ -17,9 +17,8 @@ app.notFound(function notFoundHandler(c) {
 });
 
 app.onError(function onErrorHandler(err, c) {
-  logger.error("Error handling request", {
-    err,
-    data: { requestId: c.get("requestId") },
+  logger.error("Error handling request", err, {
+    requestId: c.get("requestId"),
   });
   return c.text("Internal Server Error", 500);
 });
