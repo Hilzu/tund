@@ -47,10 +47,15 @@ const invalidHashRow = {
   username: "",
 } as const;
 
+export interface User {
+  userID: number;
+  username: string;
+}
+
 export const validateUserCredentials = (
   username: string,
   password: string,
-): { userID: number; username: string } | undefined => {
+): User | undefined => {
   const user = getPasswordHashQuery.get({ username }) ?? invalidHashRow;
 
   const [, algorithm, _version, _params, saltB64, hashB64] =
@@ -74,17 +79,12 @@ export const validateUserCredentials = (
   };
 };
 
-const getUserByIDQuery = loadQueryFromString<{
-  userID: number;
-  username: string;
-}>(`
+const getUserByIDQuery = loadQueryFromString<User>(`
 SELECT user_id AS userID, username
 FROM app_user
 WHERE user_id = :userID
 `);
 
-export const getUserByID = (
-  userID: number,
-): { userID: number; username: string } | undefined => {
+export const getUserByID = (userID: number): User | undefined => {
   return getUserByIDQuery.get({ userID });
 };

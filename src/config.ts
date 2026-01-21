@@ -35,4 +35,4 @@ export const databaseFile = getEnv(
 
 export const origin = new URL(getEnv("ORIGIN"));
 
-export const cookieSecret = getEnv("COOKIE_SECRET");
+export const cookieSecret = Buffer.from(getEnv("COOKIE_SECRET"), "base64");

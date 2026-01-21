@@ -1,4 +1,8 @@
+- Node.js is the runtime environment for this project. Other runtimes are not supported.
 - The database used in the project is SQLite. Use its dialect in queries.
+- The HTTP framework used is Hono.
+- The project uses TypeScript. Ensure type safety in your code.
+- The app is a server rendered web application.
 - Use modern JavaScript and Node.js features.
 - Prefer using async/await for asynchronous operations.
 - Prefer native Node.js modules and features over third-party libraries when possible.

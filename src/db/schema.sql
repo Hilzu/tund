@@ -26,11 +26,17 @@ CREATE TABLE session (
     CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', created_at) = created_at),
   updated_at TEXT
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
-  user_id INTEGER REFERENCES app_user(user_id),
-  cookie TEXT NOT NULL
-    CHECK (json_valid(cookie))
+  user_id INTEGER REFERENCES app_user(user_id)
 ) STRICT;
 
+CREATE TRIGGER tg_session_updated_at
+AFTER UPDATE ON session FOR EACH ROW
+WHEN OLD.updated_at = NEW.updated_at OR NEW.updated_at IS NULL
+BEGIN
+  UPDATE session
+  SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE session_id = OLD.session_id;
+END;
 
 CREATE TABLE customer (
   customer_id INTEGER PRIMARY KEY,
