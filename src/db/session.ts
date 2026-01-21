@@ -1,5 +1,10 @@
 import { loadQueryFromString } from "./db.ts";
 
+interface Session {
+  sessionID: string;
+  userID: number;
+}
+
 const upsertQuery = loadQueryFromString(`
 INSERT INTO session (session_id, user_id)
 VALUES (:sessionID, :userID)
@@ -8,16 +13,8 @@ ON CONFLICT(session_id) DO UPDATE SET
   updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 `);
 
-interface Session {
-  sessionID: string;
-  userID: number | null;
-}
-
 export const upsertSession = ({ sessionID, userID }: Session): void => {
-  upsertQuery.run({
-    sessionID,
-    userID: userID ?? null,
-  });
+  upsertQuery.run({ sessionID, userID });
 };
 
 const getQuery = loadQueryFromString<Session>(`
@@ -27,9 +24,8 @@ FROM session
 WHERE session_id = :sessionId
 `);
 
-export const getSession = (sessionId: string): Session | null => {
-  const row = getQuery.all({ sessionId })[0];
-  return row ?? null;
+export const getSession = (sessionId: string): Session | undefined => {
+  return getQuery.get({ sessionId });
 };
 
 const deleteQuery = loadQueryFromString(

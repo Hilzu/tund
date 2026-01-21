@@ -1,11 +1,8 @@
-import { randomUUID } from "node:crypto";
 import * as z from "zod";
 import { Hono } from "hono";
-import { setSignedCookie } from "hono/cookie";
 import { validateUserCredentials } from "../db/user.ts";
 import { renderView } from "../view-engine.ts";
-import { upsertSession } from "../db/session.ts";
-import { cookieSecret, origin } from "../config.ts";
+import { createSession } from "../middleware/session.ts";
 
 export const loginApp = new Hono();
 
@@ -41,15 +38,6 @@ loginApp.post("/", async (c) => {
     });
   }
 
-  const sessionID = randomUUID();
-  upsertSession({ sessionID, userID: user.userID });
-  await setSignedCookie(c, "tund_sid", sessionID, cookieSecret, {
-    httpOnly: true,
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: "lax",
-    secure: origin.protocol === "https",
-    domain: origin.hostname,
-    path: "/",
-  });
+  await createSession(c, user.userID);
   return c.redirect("/");
 });

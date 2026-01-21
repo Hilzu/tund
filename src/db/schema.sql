@@ -26,7 +26,7 @@ CREATE TABLE session (
     CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', created_at) = created_at),
   updated_at TEXT
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
-  user_id INTEGER REFERENCES app_user(user_id)
+  user_id INTEGER NOT NULL REFERENCES app_user(user_id)
 ) STRICT;
 
 CREATE TRIGGER tg_session_updated_at

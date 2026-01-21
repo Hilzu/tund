@@ -1,9 +1,13 @@
-import { deleteCookie, getSignedCookie } from "hono/cookie";
+import { randomUUID } from "node:crypto";
+import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
-import { cookieSecret } from "../config.ts";
-import { deleteSession, getSession } from "../db/session.ts";
+import type { Context } from "hono";
+import { cookieSecret, origin } from "../config.ts";
+import { deleteSession, getSession, upsertSession } from "../db/session.ts";
 import { logger } from "../logger.ts";
 import { getUserByID, type User } from "../db/user.ts";
+
+const sessionCookieName = "tund_sid";
 
 export interface SessionVariables {
   sessionID?: string;
@@ -23,12 +27,11 @@ export const sessionMiddleware = createMiddleware<{
       requestId: c.get("requestId"),
       sessionID,
     });
-    deleteCookie(c, "tund_sid");
+    deleteCookie(c, sessionCookieName);
     return next();
   }
   c.set("sessionID", sessionID);
 
-  if (!session.userID) return next();
   const user = getUserByID(session.userID);
   if (!user) {
     logger.warn("Session has invalid userID", {
@@ -36,9 +39,31 @@ export const sessionMiddleware = createMiddleware<{
       sessionID,
       userID: session.userID,
     });
-    deleteCookie(c, "tund_sid");
+    deleteCookie(c, sessionCookieName);
     deleteSession(sessionID);
     return next();
   }
   c.set("user", user);
+  return next();
 });
+
+export const createSession = async (
+  c: Context,
+  userID: number,
+): Promise<void> => {
+  const sessionID = randomUUID();
+  upsertSession({ sessionID, userID });
+  await setSignedCookie(c, sessionCookieName, sessionID, cookieSecret, {
+    httpOnly: true,
+    maxAge: 60 * 60 * 24 * 7,
+    sameSite: "lax",
+    secure: origin.protocol === "https",
+    domain: origin.hostname,
+    path: "/",
+  });
+};
+
+export const destroySession = (c: Context): void => {
+  const sessionID = deleteCookie(c, sessionCookieName);
+  if (sessionID) deleteSession(sessionID);
+};
