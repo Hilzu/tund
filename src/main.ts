@@ -7,10 +7,14 @@ import packageJson from "../package.json" with { type: "json" };
 import { app } from "./app.ts";
 import { port } from "./config.ts";
 import { logger } from "./logger.ts";
+import { sql } from "./db/db.ts";
 
 logger.info(`Starting ${packageJson.name} v${packageJson.version}...`);
 
 z.config(fi());
+
+const version = sql.get`SELECT sqlite_version() AS version`;
+logger.info("Connected to SQLite", { version: version?.version });
 
 serve({ fetch: app.fetch, port }, (info) => {
   logger.info(`Server is running`, { ...info });
