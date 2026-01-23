@@ -17,6 +17,8 @@ WORKDIR /opt/app
 COPY --from=deps /opt/deps/node_modules ./node_modules
 COPY . .
 
+RUN mkdir -p /var/lib/tund && chown node:node /var/lib/tund
+VOLUME /var/lib/tund
 USER node:node
 EXPOSE 8863
 CMD ["node", "--run", "start"]
