@@ -5,7 +5,7 @@ export const requestLogger = (): MiddlewareHandler => {
   return async function requestLogger(c, next) {
     const start = Date.now();
     const { method, path } = c.req;
-    logger.info(`Incoming request`, {
+    logger.info(`Request in `, {
       requestId: c.get("requestId"),
       method,
       path,
@@ -14,7 +14,7 @@ export const requestLogger = (): MiddlewareHandler => {
     await next();
 
     const { status } = c.res;
-    logger.info(`Request completed`, {
+    logger.info(`Request out`, {
       requestId: c.get("requestId"),
       status,
       durationMs: Date.now() - start,
