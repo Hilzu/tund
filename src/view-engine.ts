@@ -11,7 +11,12 @@ const getCachedView = async (viewPath: string): Promise<TemplateDelegate> => {
   let cachedView = viewCache.get(viewPath);
   if (!cachedView) {
     const viewTemplate = await readFile(viewPath, "utf-8");
-    cachedView = Handlebars.compile(viewTemplate);
+    cachedView = Handlebars.compile(viewTemplate, {
+      data: false,
+      compat: false,
+      knownHelpers: {},
+      knownHelpersOnly: true,
+    });
     if (useViewCache) {
       viewCache.set(viewPath, cachedView);
     }
