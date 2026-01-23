@@ -2,7 +2,7 @@ import * as z from "zod";
 import { Hono } from "hono";
 import { validateUserCredentials } from "../db/user.ts";
 import { renderView } from "../view-engine.ts";
-import { createSession } from "../middleware/session.ts";
+import { createSession } from "../middleware/session-middleware.ts";
 
 export const loginApp = new Hono();
 

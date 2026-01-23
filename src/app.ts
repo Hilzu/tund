@@ -8,7 +8,7 @@ import { webApp } from "./app/web-app.ts";
 import {
   sessionMiddleware,
   type SessionVariables,
-} from "./middleware/session.ts";
+} from "./middleware/session-middleware.ts";
 
 export const app = new Hono<{ Variables: SessionVariables }>();
 

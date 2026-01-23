@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { destroySession } from "../middleware/session.ts";
+import { destroySession } from "../middleware/session-middleware.ts";
 
 export const logoutApp = new Hono();
 
