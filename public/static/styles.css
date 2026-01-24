@@ -9,3 +9,16 @@
   white-space: nowrap;
   border: 0;
 }
+
+.no-margin {
+  margin: 0;
+}
+
+.width-auto {
+  width: auto !important;
+}
+
+.time-entry-actions {
+  --pico-form-element-spacing-horizontal: 0.5rem;
+  --pico-form-element-spacing-vertical: 0.25rem;
+}

@@ -1,7 +1,7 @@
 <main class="container-fluid">
   <h1>Tuntikirjaukset</h1>
 
-  <form id="new-time-entry" method="post" action="/time-entry/new"></form>
+  <form id="new-time-entry" method="post" action="/time-entry"></form>
 
   <table>
     <thead>
@@ -35,7 +35,14 @@
           <label class="sr-only" for="description">Kuvaus</label>
           <input id="description" type="text" name="description" form="new-time-entry">
         </td>
-        <td><button type="submit" form="new-time-entry">Lisää</button></td>
+        <td>
+          <button
+            type="submit"
+            form="new-time-entry"
+            name="_action"
+            value="create"
+          >+</button>
+        </td>
       </tr>
       {{#timeEntries}}
         <tr>
@@ -43,6 +50,17 @@
           <td>{{codeLabel}}</td>
           <td>{{hours}}</td>
           <td>{{description}}</td>
+          <td class="time-entry-actions">
+            <form method="post" action="/time-entry" class="no-margin">
+              <input type="hidden" name="timeEntryID" value="{{timeEntryID}}">
+              <button
+                type="submit"
+                class="outline no-margin width-auto"
+                name="_action"
+                value="delete"
+              >❌</button>
+            </form>
+          </td>
         </tr>
       {{/timeEntries}}
     </tbody>

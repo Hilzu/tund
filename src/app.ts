@@ -25,6 +25,8 @@ app.onError(function onErrorHandler(err, c) {
   return c.text("Internal Server Error", 500);
 });
 
+app.use("/*", serveStatic({ root: "./public" }));
+
 const generateRequestId = () => {
   return randomBytes(6).toString("hex");
 };
@@ -34,7 +36,5 @@ app.use(requestId({ generator: generateRequestId }));
 app.use(sessionMiddleware);
 
 app.use(requestLogger());
-
-app.use("/*", serveStatic({ root: "./public" }));
 
 app.route("/", webApp);

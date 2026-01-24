@@ -11,6 +11,7 @@ interface TimeEntry {
 export const getTimeEntriesByUserID = (userID: number) => {
   return sql.all`
     SELECT
+      te.time_entry_id AS timeEntryID,
       te.entry_date AS entryDate,
       c.code_text AS codeText,
       c.label AS codeLabel,
@@ -50,5 +51,20 @@ export const createTimeEntry = ({
       ${nonBlankString(description)},
       ${userID}
     )
+  `;
+};
+
+interface DeleteUserTimeEntryByID {
+  userID: number;
+  timeEntryID: number;
+}
+
+export const deleteUserTimeEntryByID = ({
+  userID,
+  timeEntryID,
+}: DeleteUserTimeEntryByID) => {
+  sql.run`
+    DELETE FROM time_entry
+    WHERE time_entry_id = ${timeEntryID} AND created_by = ${userID}
   `;
 };

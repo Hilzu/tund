@@ -11,7 +11,7 @@ const sessionCookieName = "tund_sid";
 
 export interface SessionVariables {
   sessionID?: string;
-  user?: User;
+  userID?: number;
 }
 
 export const sessionMiddleware = createMiddleware<{
@@ -30,20 +30,8 @@ export const sessionMiddleware = createMiddleware<{
     deleteCookie(c, sessionCookieName);
     return next();
   }
-  c.set("sessionID", sessionID);
-
-  const user = getUserByID(session.userID);
-  if (!user) {
-    logger.warn("Session has invalid userID", {
-      requestId: c.get("requestId"),
-      sessionID,
-      userID: session.userID,
-    });
-    deleteCookie(c, sessionCookieName);
-    deleteSession(sessionID);
-    return next();
-  }
-  c.set("user", user);
+  c.set("sessionID", session.sessionID);
+  c.set("userID", session.userID);
   return next();
 });
 
@@ -67,3 +55,28 @@ export const destroySession = (c: Context): void => {
   const sessionID = deleteCookie(c, sessionCookieName);
   if (sessionID) deleteSession(sessionID);
 };
+
+interface UserMiddlewareVariables extends SessionVariables {
+  user: User;
+}
+
+export const userRequired = createMiddleware<{
+  Variables: UserMiddlewareVariables;
+}>(async (c, next) => {
+  const userID = c.get("userID");
+  if (!userID) return c.redirect("/login");
+
+  const user = getUserByID(userID);
+  if (!user) {
+    logger.warn("User not found for session", {
+      requestId: c.get("requestId"),
+      userID,
+      sessionID: c.get("sessionID"),
+    });
+    destroySession(c);
+    return c.redirect("/login");
+  }
+
+  c.set("user", user);
+  return next();
+});
