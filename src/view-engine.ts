@@ -35,3 +35,16 @@ export const renderView = async (
   const body = view(viewParams);
   return c.html(layout({ ...viewParams, body }));
 };
+
+const registerPartial = async (partialName: string) => {
+  const partialTemplate = await readFile(
+    `./views/partials/${partialName}.hbs`,
+    "utf-8",
+  );
+  Handlebars.registerPartial(partialName, partialTemplate);
+};
+
+await Promise.all([
+  registerPartial("form-input"),
+  registerPartial("form-select"),
+]);

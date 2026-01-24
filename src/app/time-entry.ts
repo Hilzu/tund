@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import type { BodyData } from "hono/utils/body";
 import { renderView } from "../view-engine.ts";
 import type { HonoVariables } from "../app.ts";
 import {
@@ -14,7 +15,14 @@ import { userRequired } from "../middleware/session-middleware.ts";
 
 export const timeEntryApp = new Hono<{ Variables: HonoVariables }>();
 
-const timeEntryData = (userID: number) => {
+type FieldErrors = Record<string, { errors: string[] } | undefined> | undefined;
+
+const timeEntryData = (
+  userID: number,
+  fieldValues?: BodyData,
+  errors?: string[],
+  fieldErrors?: FieldErrors,
+) => {
   const timeEntries = getTimeEntriesByUserID(userID).map((entry) => ({
     ...entry,
     entryDate: formatDateMedium(isoDateStringToDate(entry.entryDate)),
@@ -22,7 +30,52 @@ const timeEntryData = (userID: number) => {
   }));
   const codes = getCodes();
   const today = dateToISODateString(new Date());
-  return { timeEntries, codes, today };
+  return {
+    timeEntries,
+    errors,
+    fields: {
+      entryDate: {
+        id: "entry-date",
+        type: "date",
+        name: "entryDate",
+        form: "new-time-entry",
+        labelClass: "sr-only",
+        value: fieldValues?.entryDate ?? today,
+        errors: fieldErrors?.entryDate?.errors,
+      },
+      code: {
+        id: "code-id",
+        name: "codeID",
+        form: "new-time-entry",
+        labelClass: "sr-only",
+        options: codes.map((code) => ({
+          value: code.codeID,
+          label: code.label,
+        })),
+        value: fieldValues?.codeID ?? "",
+        errors: fieldErrors?.codeID?.errors,
+      },
+      hours: {
+        id: "hours",
+        type: "number",
+        name: "hours",
+        step: "0.1",
+        form: "new-time-entry",
+        labelClass: "sr-only",
+        value: fieldValues?.hours ?? "",
+        errors: fieldErrors?.hours?.errors,
+      },
+      description: {
+        id: "description",
+        name: "description",
+        form: "new-time-entry",
+        type: "text",
+        labelClass: "sr-only",
+        value: fieldValues?.description ?? "",
+        errors: fieldErrors?.description?.errors,
+      },
+    },
+  };
 };
 
 timeEntryApp.get("/", userRequired, (c) => {
@@ -49,19 +102,17 @@ const DeleteTimeEntry = z.object({
 
 timeEntryApp.post("/", userRequired, async (c) => {
   const user = c.get("user");
-  const body = await c.req.parseBody();
-  let extraData: Record<string, unknown> = {};
+  const body = await c.req.parseBody({ dot: false, all: false });
+  let errors: string[] = [];
+  let fieldErrors: FieldErrors = undefined;
   switch (body._action) {
     case "create": {
       const result = CreateTimeEntry.safeParse(body);
       if (!result.success) {
         const error = z.treeifyError(result.error);
         c.status(400);
-        extraData = {
-          errors: error.errors,
-          fieldErrors: error.properties,
-          fieldValues: body,
-        };
+        errors = error.errors;
+        fieldErrors = error.properties;
         break;
       }
 
@@ -81,11 +132,8 @@ timeEntryApp.post("/", userRequired, async (c) => {
       if (!result.success) {
         const error = z.treeifyError(result.error);
         c.status(400);
-        extraData = {
-          errors: error.errors,
-          fieldErrors: error.properties,
-          fieldValues: body,
-        };
+        errors = error.errors;
+        fieldErrors = error.properties;
         break;
       }
 
@@ -98,11 +146,12 @@ timeEntryApp.post("/", userRequired, async (c) => {
     }
     default:
       c.status(400);
-      extraData = { errors: ["Tuntematon toiminto"] };
+      errors = ["Tuntematon toiminto"];
   }
 
-  return renderView(c, "time-entry", {
-    ...timeEntryData(user.userID),
-    ...extraData,
-  });
+  return renderView(
+    c,
+    "time-entry",
+    timeEntryData(user.userID, body, errors, fieldErrors),
+  );
 });
