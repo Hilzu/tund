@@ -10,7 +10,9 @@ import {
   type SessionVariables,
 } from "./middleware/session-middleware.ts";
 
-export const app = new Hono<{ Variables: SessionVariables }>();
+export type HonoVariables = SessionVariables;
+
+export const app = new Hono<{ Variables: HonoVariables }>();
 
 app.notFound(function notFoundHandler(c) {
   return c.text("Not Found", 404);

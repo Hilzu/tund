@@ -33,7 +33,7 @@ loginApp.post("/", async (c) => {
   if (!user) {
     c.status(401);
     return renderView(c, "login", {
-      errors: ["Invalid username or password"],
+      errors: ["Virheellinen käyttäjätunnus tai salasana"],
       fieldValues: { username: loginBody.username },
     });
   }

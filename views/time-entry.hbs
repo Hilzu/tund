@@ -1,0 +1,50 @@
+<main class="container-fluid">
+  <h1>Tuntikirjaukset</h1>
+
+  <form id="new-time-entry" method="post" action="/time-entry/new"></form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Päivämäärä</th>
+        <th>Koodi</th>
+        <th>Tunnit</th>
+        <th>Kuvaus</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <label class="sr-only" for="entry-date">Päivämäärä</label>
+          <input id="entry-date" type="date" name="entryDate" form="new-time-entry" value="{{today}}">
+        </td>
+        <td>
+          <label class="sr-only" for="code-id">Koodi</label>
+          <select id="code-id" name="codeID" form="new-time-entry">
+            {{#codes}}
+              <option value="{{codeID}}">{{label}}</option>
+            {{/codes}}
+          </select>
+        </td>
+        <td>
+          <label class="sr-only" for="hours">Tunnit</label>
+          <input id="hours" type="number" name="hours" step="0.1" form="new-time-entry">
+        </td>
+        <td>
+          <label class="sr-only" for="description">Kuvaus</label>
+          <input id="description" type="text" name="description" form="new-time-entry">
+        </td>
+        <td><button type="submit" form="new-time-entry">Lisää</button></td>
+      </tr>
+      {{#timeEntries}}
+        <tr>
+          <td>{{entryDate}}</td>
+          <td>{{codeLabel}}</td>
+          <td>{{hours}}</td>
+          <td>{{description}}</td>
+        </tr>
+      {{/timeEntries}}
+    </tbody>
+  </table>
+</main>

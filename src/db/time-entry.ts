@@ -1,0 +1,54 @@
+import { sql } from "./db.ts";
+
+interface TimeEntry {
+  entryDate: string;
+  codeText: string;
+  codeLabel: string;
+  minutes: number;
+  description: string;
+}
+
+export const getTimeEntriesByUserID = (userID: number) => {
+  return sql.all`
+    SELECT
+      te.entry_date AS entryDate,
+      c.code_text AS codeText,
+      c.label AS codeLabel,
+      te.minutes,
+      te.description
+    FROM time_entry te
+    JOIN code c ON te.code_id = c.code_id
+    WHERE te.created_by = ${userID}
+    ORDER BY te.entry_date DESC
+  ` as unknown as TimeEntry[];
+};
+
+interface CreateTimeEntryParams {
+  userID: number;
+  entryDate: string;
+  codeID: number;
+  minutes: number;
+  description: string | undefined;
+}
+
+const nonBlankString = (str: string | undefined): string | null =>
+  str && str.trim() !== "" ? str : null;
+
+export const createTimeEntry = ({
+  userID,
+  codeID,
+  entryDate,
+  minutes,
+  description,
+}: CreateTimeEntryParams) => {
+  sql.run`
+    INSERT INTO time_entry (entry_date, code_id, minutes, description, created_by)
+    VALUES (
+      ${entryDate},
+      ${codeID},
+      ${minutes},
+      ${nonBlankString(description)},
+      ${userID}
+    )
+  `;
+};
