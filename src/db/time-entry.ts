@@ -1,6 +1,7 @@
 import { sql } from "./db.ts";
 
 interface TimeEntry {
+  timeEntryID: number;
   entryDate: string;
   codeText: string;
   codeLabel: string;
@@ -35,7 +36,7 @@ interface CreateTimeEntryParams {
 const nonBlankString = (str: string | undefined): string | null =>
   str && str.trim() !== "" ? str : null;
 
-export const createTimeEntry = ({
+export const upsertTimeEntry = ({
   userID,
   codeID,
   entryDate,
@@ -51,6 +52,9 @@ export const createTimeEntry = ({
       ${nonBlankString(description)},
       ${userID}
     )
+    ON CONFLICT (entry_date, code_id) DO UPDATE SET
+      minutes = EXCLUDED.minutes + minutes,
+      description = coalesce(description, EXCLUDED.description)
   `;
 };
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { renderView } from "../view-engine.ts";
 import type { HonoVariables } from "../app.ts";
 import {
-  createTimeEntry,
+  upsertTimeEntry,
   deleteUserTimeEntryByID,
   getTimeEntriesByUserID,
 } from "../db/time-entry.ts";
@@ -67,7 +67,7 @@ timeEntryApp.post("/", userRequired, async (c) => {
 
       const data = result.data;
       const minutes = Math.round(data.hours * 60);
-      createTimeEntry({
+      upsertTimeEntry({
         userID: user.userID,
         entryDate: data.entryDate,
         codeID: data.codeID,
