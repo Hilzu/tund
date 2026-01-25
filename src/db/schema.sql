@@ -38,6 +38,7 @@ BEGIN
   WHERE session_id = OLD.session_id;
 END;
 
+
 CREATE TABLE customer (
   customer_id INTEGER PRIMARY KEY,
   created_at TEXT NOT NULL
@@ -47,7 +48,9 @@ CREATE TABLE customer (
     CHECK (updated_at IS NULL OR strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) = updated_at),
   created_by INTEGER NOT NULL REFERENCES app_user(user_id),
   name TEXT NOT NULL,
-  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  start_date TEXT NOT NULL
+    CHECK (strftime('%F', start_date) = start_date)
 ) STRICT;
 
 CREATE TRIGGER tg_customer_updated_at

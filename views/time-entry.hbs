@@ -3,8 +3,15 @@
 
   <form id="new-time-entry" method="post" action="/time-entry"></form>
 
-  <section>
-    <a href="/export?month=2026-01" role="button" download>Vie Exceliin</a>
+  <section class="grid">
+    <div>
+      {{#fields.month}}{{>form-select}}{{/fields.month}}
+    </div>
+    <div>
+      <a id="export-button" href="#" role="button" download>
+        Vie Exceliin
+      </a>
+    </div>
   </section>
 
   <table>
@@ -54,3 +61,13 @@
     </tbody>
   </table>
 </main>
+
+<script type="module">
+  const exportButton = document.getElementById('export-button');
+  const monthSelect = document.getElementById('month-select');
+  exportButton.href = `/export?month=${monthSelect.value}`;
+  monthSelect.addEventListener('change', (event) => {
+    const selectedMonth = event.target.value;
+    exportButton.href = `/export?month=${selectedMonth}`;
+  });
+</script>
