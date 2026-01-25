@@ -6,3 +6,4 @@
 - Use modern JavaScript and Node.js features.
 - Prefer using async/await for asynchronous operations.
 - Prefer native Node.js modules and features over third-party libraries when possible.
+- The templates are written with Handlebars. Prefer using Mustache syntax instead of Handlebars extensions.

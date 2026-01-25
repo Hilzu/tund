@@ -8,6 +8,7 @@ import type { HonoVariables } from "../app.ts";
 import { logoutApp } from "./logout.ts";
 import { loginApp } from "./login.ts";
 import { timeEntryApp } from "./time-entry.ts";
+import { exportApp } from "./export.ts";
 
 export const webApp = new Hono<{ Variables: HonoVariables }>();
 
@@ -20,6 +21,8 @@ webApp.route("/logout", logoutApp);
 webApp.route("/login", loginApp);
 
 webApp.route("/time-entry", timeEntryApp);
+
+webApp.route("/export", exportApp);
 
 webApp.get("/", (c) => {
   const userID = c.get("userID");

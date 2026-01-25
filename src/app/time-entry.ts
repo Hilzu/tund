@@ -152,6 +152,11 @@ timeEntryApp.post("/", userRequired, async (c) => {
   return renderView(
     c,
     "time-entry",
-    timeEntryData(user.userID, body, errors, fieldErrors),
+    timeEntryData(
+      user.userID,
+      c.res.status === 200 ? undefined : body,
+      errors,
+      fieldErrors,
+    ),
   );
 });
