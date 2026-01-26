@@ -23,10 +23,20 @@ const timeEntryData = (
   errors?: string[],
   fieldErrors?: FieldErrors,
 ) => {
+  // TODO: use selected month to filter time entries
   const timeEntries = getTimeEntriesByUserID(userID);
+
+  const hoursByCode = Map.groupBy(timeEntries, (entry) => entry.codeText)
+    .entries()
+    .map(([codeText, entries]) => {
+      const hours = entries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
+      return { codeText, hours: formatHours(hours) };
+    })
+    .toArray();
 
   const hoursByDate = Map.groupBy(timeEntries, (entry) => entry.entryDate);
   const calendarItems = [];
+  // TODO: use selected month to generate calendar
   const calendarDate = new Date();
   calendarDate.setDate(1);
   const currentMonth = calendarDate.getMonth();
@@ -65,6 +75,7 @@ const timeEntryData = (
   return {
     timeEntries: timeEntriesView,
     errors,
+    hoursByCode,
     calendar: {
       items: calendarItems,
     },
@@ -119,6 +130,7 @@ const timeEntryData = (
         inputClass: "no-margin",
         label: "Kuukausi",
         labelClass: "sr-only",
+        // TODO: generate month options from current date and customer start date
         options: [
           { value: "2026-01", label: "Tammikuu 2026" },
           { value: "2026-02", label: "Helmikuu 2026" },

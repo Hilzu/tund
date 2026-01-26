@@ -21,7 +21,7 @@ export const getTimeEntriesByUserID = (userID: number) => {
     FROM time_entry te
     JOIN code c ON te.code_id = c.code_id
     WHERE te.created_by = ${userID}
-    ORDER BY te.entry_date DESC
+    ORDER BY te.entry_date DESC, c.code_id
   ` as unknown as TimeEntry[];
 };
 
