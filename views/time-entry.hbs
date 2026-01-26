@@ -12,6 +12,20 @@
         Vie Exceliin
       </a>
     </div>
+    <div class="cal-grid-item">
+      <div class="cal-container">
+        <div class="cal-weekday">Ma</div>
+        <div class="cal-weekday">Ti</div>
+        <div class="cal-weekday">Ke</div>
+        <div class="cal-weekday">To</div>
+        <div class="cal-weekday">Pe</div>
+        <div class="cal-weekday">La</div>
+        <div class="cal-weekday">Su</div>
+        {{#calendar.items}}
+          <div class="cal-day {{className}}">{{date}}</div>
+        {{/calendar.items}}
+      </div>
+    </div>
   </section>
 
   <table>

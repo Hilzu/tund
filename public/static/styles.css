@@ -26,3 +26,38 @@
 .new-time-entry-row td {
   vertical-align: top;
 }
+
+.cal-grid-item {
+  justify-self: end;
+}
+
+.cal-container {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+  width: max-content;
+}
+
+.cal-weekday,
+.cal-day {
+  text-align: center;
+  width: 2.5rem;
+}
+
+.cal-weekday {
+  font-weight: bold;
+}
+
+.cal-fade {
+  opacity: 0.25;
+}
+
+.cal-full {
+  background-color: var(--pico-color-jade);
+  color: var(--pico-primary-inverse);
+  border-radius: 0.5rem;
+}
+
+.cal-partial {
+  color: var(--pico-color-amber);
+}

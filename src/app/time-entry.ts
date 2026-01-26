@@ -23,7 +23,39 @@ const timeEntryData = (
   errors?: string[],
   fieldErrors?: FieldErrors,
 ) => {
-  const timeEntries = getTimeEntriesByUserID(userID).map((entry) => ({
+  const timeEntries = getTimeEntriesByUserID(userID);
+
+  const hoursByDate = Map.groupBy(timeEntries, (entry) => entry.entryDate);
+  const calendarItems = [];
+  const calendarDate = new Date();
+  calendarDate.setDate(1);
+  const currentMonth = calendarDate.getMonth();
+  const endMonth = currentMonth + 1;
+  const endYear = calendarDate.getFullYear();
+  calendarDate.setDate(
+    calendarDate.getDate() - ((calendarDate.getDay() + 6) % 7),
+  );
+  while (
+    calendarDate.getMonth() < endMonth ||
+    calendarDate.getFullYear() < endYear ||
+    calendarDate.getDay() !== 1
+  ) {
+    let className = "";
+    if (calendarDate.getMonth() !== currentMonth) {
+      className = "cal-fade";
+    } else {
+      const dateKey = dateToISODateString(calendarDate);
+      const entries = hoursByDate.get(dateKey) ?? [];
+      const totalHours =
+        entries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
+      if (totalHours === 7.5) className = "cal-full";
+      else if (totalHours !== 0) className = "cal-partial";
+    }
+    calendarItems.push({ date: calendarDate.getDate(), className });
+    calendarDate.setDate(calendarDate.getDate() + 1);
+  }
+
+  const timeEntriesView = timeEntries.map((entry) => ({
     ...entry,
     entryDate: formatDateMedium(isoDateStringToDate(entry.entryDate)),
     hours: formatHours(entry.minutes / 60),
@@ -31,8 +63,11 @@ const timeEntryData = (
   const codes = getCodes();
   const today = dateToISODateString(new Date());
   return {
-    timeEntries,
+    timeEntries: timeEntriesView,
     errors,
+    calendar: {
+      items: calendarItems,
+    },
     fields: {
       entryDate: {
         id: "entry-date",
@@ -81,6 +116,7 @@ const timeEntryData = (
       month: {
         id: "month-select",
         name: "month",
+        inputClass: "no-margin",
         label: "Kuukausi",
         labelClass: "sr-only",
         options: [
