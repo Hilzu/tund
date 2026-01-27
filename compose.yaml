@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    init: true
+    expose:
+      - "8863"
+    volumes:
+      - "tund-data:/var/lib/tund"
+    environment:
+      APP_ENV: production
+      PORT: "8863"
+      ORIGIN:
+      COOKIE_SECRET:
+
+volumes:
+  tund-data:

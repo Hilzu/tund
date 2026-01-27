@@ -17,8 +17,6 @@
     "dev": "concurrently node:dev:*",
     "dev:tsc": "tsc --noEmit --watch --preserveWatchOutput --pretty",
     "dev:node": "node --watch --env-file .env .",
-    "docker:build": "docker build --tag tund .",
-    "docker:run": "docker run --init --interactive --tty --publish 3000:3000 tund",
     "fix": "node --run format && node --run fix:lint",
     "fix:lint": "eslint --fix .",
     "format": "prettier --write .",

@@ -25,8 +25,18 @@ const getNodeEnv = (): NodeEnv => {
 
 export const nodeEnv = getNodeEnv();
 
+type AppEnv = "local" | "development" | "production";
+
+const getAppEnv = (): AppEnv => {
+  const env = getEnv("APP_ENV", "development");
+  if (env !== "development" && env !== "production" && env !== "local") {
+    throw new Error(`Invalid APP_ENV: ${env}`);
+  }
+  return env;
+};
+
 // The deployment environment, e.g. "staging" or "production"
-export const appEnv = getEnv("APP_ENV", "development");
+export const appEnv = getAppEnv();
 
 export const databaseFile = getEnv(
   "DATABASE_FILE",
