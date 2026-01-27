@@ -2,8 +2,8 @@ services:
   web:
     build: .
     init: true
-    expose:
-      - "8863"
+    ports:
+      - "127.0.0.1:8863:8863"
     volumes:
       - "tund-data:/var/lib/tund"
     environment:
