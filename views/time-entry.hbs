@@ -15,11 +15,12 @@
       </div>
     </div>
     <div>
-      {{#hoursByCode}}
-        <div>
-          {{codeText}}: {{hours}} t
-        </div>
-      {{/hoursByCode}}
+      <table>
+        {{#hoursByCode}}
+          <tr><td>{{codeText}}</td><td>{{hours}} t</td></tr>
+        {{/hoursByCode}}
+        <tr><td><strong>Yhteensä</strong></td><td><strong>{{totalHours}} t</strong></td></tr>
+      </table>
     </div>
     <div class="cal-grid-item">
       <div class="cal-container">

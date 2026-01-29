@@ -33,6 +33,8 @@ const timeEntryData = (
       return { codeText, hours: formatHours(hours) };
     })
     .toArray();
+  const totalHours =
+    timeEntries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
 
   const hoursByDate = Map.groupBy(timeEntries, (entry) => entry.entryDate);
   const calendarItems = [];
@@ -76,6 +78,7 @@ const timeEntryData = (
     timeEntries: timeEntriesView,
     errors,
     hoursByCode,
+    totalHours: formatHours(totalHours),
     calendar: {
       items: calendarItems,
     },
