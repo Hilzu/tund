@@ -7,14 +7,16 @@
     id="{{id}}"
     name="{{name}}"
     value="{{value}}"
-    form="{{form}}"
-    class="{{inputClass}}"
+    class="form-input {{inputClass}}"
+    {{#if form}}form="{{form}}"{{/if}}
     {{#if placeholder}}placeholder="{{placeholder}}"{{/if}}
     {{#if autocomplete}}autocomplete="{{autocomplete}}"{{/if}}
     {{#if step}}step="{{step}}"{{/if}}
     {{#if required}}required{{/if}}
-    aria-invalid="{{#if errors}}true{{/if}}"
-    aria-describedby="{{#if errors}}{{id}}-error{{/if}}"
+    {{#if errors}}
+      aria-invalid="true"
+      aria-describedby="{{id}}-error"
+    {{/if}}
   >
   {{#if errors}}
     <small id="{{id}}-error">
