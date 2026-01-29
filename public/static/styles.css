@@ -18,6 +18,36 @@
   width: auto !important;
 }
 
+.time-entry-overview {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .time-entry-overview {
+    flex-direction: column;
+  }
+}
+
+.code-input-container {
+  min-width: 12rem;
+}
+
+.hours-input-container {
+  min-width: 8rem;
+}
+
+.description-input-container {
+  min-width: 12rem;
+}
+
+.time-entry-overview-actions {
+  display: flex;
+  gap: 1rem;
+}
+
 .time-entry-actions {
   --pico-form-element-spacing-horizontal: 0.5rem;
   --pico-form-element-spacing-vertical: 0.25rem;

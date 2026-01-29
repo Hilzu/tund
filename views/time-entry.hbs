@@ -3,14 +3,16 @@
 
   <form id="new-time-entry" method="post" action="/time-entry"></form>
 
-  <section class="grid">
-    <div>
-      {{#fields.month}}{{>form-select}}{{/fields.month}}
-    </div>
-    <div>
-      <a id="export-button" href="#" role="button" download>
-        Vie Exceliin
-      </a>
+  <section class="time-entry-overview">
+    <div class="time-entry-overview-actions">
+      <div>
+        {{#fields.month}}{{>form-select}}{{/fields.month}}
+      </div>
+      <div>
+        <a id="export-button" href="#" role="button" download>
+          Vie Exceliin
+        </a>
+      </div>
     </div>
     <div>
       {{#hoursByCode}}
@@ -35,52 +37,61 @@
     </div>
   </section>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Päivämäärä</th>
-        <th>Koodi</th>
-        <th>Tunnit</th>
-        <th>Kuvaus</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr class="new-time-entry-row">
-        <td>{{#fields.entryDate}}{{>form-input}}{{/fields.entryDate}}</td>
-        <td>{{#fields.code}}{{>form-select}}{{/fields.code}}</td>
-        <td>{{#fields.hours}}{{>form-input}}{{/fields.hours}}</td>
-        <td>{{#fields.description}}{{>form-input}}{{/fields.description}}</td>
-        <td>
-          <button
-            type="submit"
-            form="new-time-entry"
-            name="_action"
-            value="create"
-          >+</button>
-        </td>
-      </tr>
-      {{#timeEntries}}
+  <section class="overflow-auto">
+    <table>
+      <thead>
         <tr>
-          <td>{{entryDate}}</td>
-          <td>{{codeLabel}}</td>
-          <td>{{hours}}</td>
-          <td>{{description}}</td>
-          <td class="time-entry-actions">
-            <form method="post" action="/time-entry" class="no-margin">
-              <input type="hidden" name="timeEntryID" value="{{timeEntryID}}">
-              <button
-                type="submit"
-                class="outline no-margin"
-                name="_action"
-                value="delete"
-              >🗑️</button>
-            </form>
+          <th>Päivämäärä</th>
+          <th>Koodi</th>
+          <th>Tunnit</th>
+          <th>Kuvaus</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="new-time-entry-row">
+          <td>
+            {{#fields.entryDate}}{{>form-input}}{{/fields.entryDate}}
+          </td>
+          <td class="code-input-container">
+            {{#fields.code}}{{>form-select}}{{/fields.code}}
+          </td>
+          <td class="hours-input-container">
+            {{#fields.hours}}{{>form-input}}{{/fields.hours}}
+          </td>
+          <td class="description-input-container">
+            {{#fields.description}}{{>form-input}}{{/fields.description}}</td>
+          <td>
+            <button
+              type="submit"
+              form="new-time-entry"
+              name="_action"
+              value="create"
+            >+</button>
           </td>
         </tr>
-      {{/timeEntries}}
-    </tbody>
-  </table>
+        {{#timeEntries}}
+          <tr>
+            <td>{{entryDate}}</td>
+            <td>{{codeLabel}}</td>
+            <td>{{hours}}</td>
+            <td>{{description}}</td>
+            <td class="time-entry-actions">
+              <form method="post" action="/time-entry" class="no-margin">
+                <input type="hidden" name="timeEntryID" value="{{timeEntryID}}">
+                <button
+                  type="submit"
+                  class="outline no-margin"
+                  name="_action"
+                  value="delete"
+                >🗑️</button>
+              </form>
+            </td>
+          </tr>
+        {{/timeEntries}}
+      </tbody>
+    </table>
+  </section>
 </main>
 
 <script type="module">
