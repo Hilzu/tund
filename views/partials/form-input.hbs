@@ -1,23 +1,26 @@
-<label for="{{id}}" class="{{labelClass}}">
-  {{label}}
-</label>
-<input
-  type="{{type}}"
-  id="{{id}}"
-  name="{{name}}"
-  value="{{value}}"
-  form="{{form}}"
-  class="{{inputClass}}"
-  {{#if autocomplete}}autocomplete="{{autocomplete}}"{{/if}}
-  {{#if step}}step="{{step}}"{{/if}}
-  {{#if required}}required{{/if}}
-  aria-invalid="{{#if errors}}true{{/if}}"
-  aria-describedby="{{#if errors}}{{id}}-error{{/if}}"
->
-{{#if errors}}
-  <small id="{{id}}-error">
-    {{#errors}}
-      {{.}}.
-    {{/errors}}
-  </small>
-{{/if}}
+<div class="form-input-container {{containerClass}}">
+  <label for="{{id}}" class="{{labelClass}}">
+    {{label}}
+  </label>
+  <input
+    type="{{type}}"
+    id="{{id}}"
+    name="{{name}}"
+    value="{{value}}"
+    form="{{form}}"
+    class="{{inputClass}}"
+    {{#if placeholder}}placeholder="{{placeholder}}"{{/if}}
+    {{#if autocomplete}}autocomplete="{{autocomplete}}"{{/if}}
+    {{#if step}}step="{{step}}"{{/if}}
+    {{#if required}}required{{/if}}
+    aria-invalid="{{#if errors}}true{{/if}}"
+    aria-describedby="{{#if errors}}{{id}}-error{{/if}}"
+  >
+  {{#if errors}}
+    <small id="{{id}}-error">
+      {{#errors}}
+        {{.}}.
+      {{/errors}}
+    </small>
+  {{/if}}
+</div>

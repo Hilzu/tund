@@ -1,8 +1,6 @@
 <main class="container-fluid">
   <h1>Tuntikirjaukset</h1>
 
-  <form id="new-time-entry" method="post" action="/time-entry"></form>
-
   <section class="time-entry-overview">
     <div class="time-entry-overview-actions">
       <div>
@@ -38,6 +36,22 @@
     </div>
   </section>
 
+  <section>
+      <form class="new-time-entry" method="post" action="/time-entry">
+        {{#fields.entryDate}}{{>form-input}}{{/fields.entryDate}}
+        {{#fields.code}}{{>form-select}}{{/fields.code}}
+        {{#fields.hours}}{{>form-input}}{{/fields.hours}}
+        {{#fields.description}}{{>form-input}}{{/fields.description}}
+        <div>
+          <button
+            type="submit"
+            name="_action"
+            value="create"
+          >+</button>
+        </div>
+      </form>
+  </section>
+
   <section class="overflow-auto">
     <table>
       <thead>
@@ -50,27 +64,6 @@
         </tr>
       </thead>
       <tbody>
-        <tr class="new-time-entry-row">
-          <td>
-            {{#fields.entryDate}}{{>form-input}}{{/fields.entryDate}}
-          </td>
-          <td class="code-input-container">
-            {{#fields.code}}{{>form-select}}{{/fields.code}}
-          </td>
-          <td class="hours-input-container">
-            {{#fields.hours}}{{>form-input}}{{/fields.hours}}
-          </td>
-          <td class="description-input-container">
-            {{#fields.description}}{{>form-input}}{{/fields.description}}</td>
-          <td>
-            <button
-              type="submit"
-              form="new-time-entry"
-              name="_action"
-              value="create"
-            >+</button>
-          </td>
-        </tr>
         {{#timeEntries}}
           <tr>
             <td>{{entryDate}}</td>

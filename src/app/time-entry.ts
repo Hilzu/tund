@@ -87,7 +87,6 @@ const timeEntryData = (
         id: "entry-date",
         type: "date",
         name: "entryDate",
-        form: "new-time-entry",
         label: "Päivämäärä",
         labelClass: "sr-only",
         value: fieldValues?.entryDate ?? today,
@@ -96,7 +95,6 @@ const timeEntryData = (
       code: {
         id: "code-id",
         name: "codeID",
-        form: "new-time-entry",
         label: "Tuntikoodi",
         labelClass: "sr-only",
         options: codes.map((code) => ({
@@ -111,8 +109,8 @@ const timeEntryData = (
         type: "number",
         name: "hours",
         step: "0.1",
-        form: "new-time-entry",
         label: "Tunnit",
+        placeholder: "Tunnit",
         labelClass: "sr-only",
         value: fieldValues?.hours ?? "",
         errors: fieldErrors?.hours?.errors,
@@ -120,9 +118,9 @@ const timeEntryData = (
       description: {
         id: "description",
         name: "description",
-        form: "new-time-entry",
         type: "text",
         label: "Kuvaus",
+        placeholder: "Kuvaus (valinnainen)",
         labelClass: "sr-only",
         value: fieldValues?.description ?? "",
         errors: fieldErrors?.description?.errors,

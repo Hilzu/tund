@@ -31,16 +31,21 @@
   }
 }
 
-.code-input-container {
-  min-width: 12rem;
+.new-time-entry {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
 }
 
-.hours-input-container {
-  min-width: 8rem;
+@media (max-width: 720px) {
+  .new-time-entry {
+    flex-direction: column;
+  }
 }
 
-.description-input-container {
-  min-width: 12rem;
+.new-time-entry .form-input-container,
+.new-time-entry .form-select-container {
+  flex: 1;
 }
 
 .time-entry-overview-actions {

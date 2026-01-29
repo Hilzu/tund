@@ -1,24 +1,26 @@
-<label for="{{id}}" class="{{labelClass}}">
-  {{label}}
-</label>
-<select
-  type="{{type}}"
-  id="{{id}}"
-  name="{{name}}"
-  form="{{form}}"
-  class="{{inputClass}}"
-  {{#if required}}required{{/if}}
-  aria-invalid="{{#if errors}}true{{/if}}"
-  aria-describedby="{{#if errors}}{{id}}-error{{/if}}"
->
-  {{#options}}
-    <option value="{{value}}">{{label}}</option>
-  {{/options}}
-</select>
-{{#if errors}}
-  <small id="{{id}}-error">
-    {{#errors}}
-      {{.}}.
-    {{/errors}}
-  </small>
-{{/if}}
+<div class="form-select-container {{containerClass}}">
+  <label for="{{id}}" class="{{labelClass}}">
+    {{label}}
+  </label>
+  <select
+    type="{{type}}"
+    id="{{id}}"
+    name="{{name}}"
+    form="{{form}}"
+    class="{{inputClass}}"
+    {{#if required}}required{{/if}}
+    aria-invalid="{{#if errors}}true{{/if}}"
+    aria-describedby="{{#if errors}}{{id}}-error{{/if}}"
+  >
+    {{#options}}
+      <option value="{{value}}">{{label}}</option>
+    {{/options}}
+  </select>
+  {{#if errors}}
+    <small id="{{id}}-error">
+      {{#errors}}
+        {{.}}.
+      {{/errors}}
+    </small>
+  {{/if}}
+</div>
