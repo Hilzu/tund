@@ -21,4 +21,5 @@ RUN mkdir -p /var/lib/tund && chown node:node /var/lib/tund
 VOLUME /var/lib/tund
 USER node:node
 EXPOSE 8863
-CMD ["node", "--run", "start"]
+ENTRYPOINT ["node"]
+CMD ["."]
