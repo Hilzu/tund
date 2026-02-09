@@ -1,5 +1,5 @@
 import { constants } from "node:os";
-import exitHook from "exit-hook";
+import exitHook, { asyncExitHook } from "exit-hook";
 import * as z from "zod";
 import { fi } from "zod/locales";
 import { serve } from "@hono/node-server";
@@ -16,7 +16,7 @@ z.config(fi());
 const version = sql.get`SELECT sqlite_version() AS version`;
 logger.info("Connected to SQLite", { version: version?.version });
 
-serve({ fetch: app.fetch, port }, (info) => {
+const server = serve({ fetch: app.fetch, port }, (info) => {
   logger.info(`Server is running`, { ...info });
 });
 
@@ -28,3 +28,19 @@ exitHook((signal) => {
   const signalName = signalNames.get(signal - 128) ?? String(signal);
   logger.info(`Exiting with signal/code: ${signalName}`);
 });
+
+const closeServer = (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    server.close((err) => {
+      if (err) {
+        logger.error("Error closing server", { err });
+        reject(err);
+      } else {
+        logger.info("Server closed");
+        resolve();
+      }
+    });
+  });
+};
+
+asyncExitHook(closeServer, { wait: 500 });
