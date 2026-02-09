@@ -15,7 +15,9 @@
     {{/if}}
   >
     {{#options}}
-      <option value="{{value}}">{{label}}</option>
+      <option value="{{value}}" {{#if selected}}selected{{/if}}>
+        {{label}}
+      </option>
     {{/options}}
   </select>
   {{#if errors}}

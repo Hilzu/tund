@@ -9,7 +9,12 @@ interface TimeEntry {
   description: string;
 }
 
-export const getTimeEntriesByUserID = (userID: number) => {
+interface GetTimeEntriesParams {
+  userID: number;
+  month: string;
+}
+
+export const getTimeEntries = ({ userID, month }: GetTimeEntriesParams) => {
   return sql.all`
     SELECT
       te.time_entry_id AS timeEntryID,
@@ -20,7 +25,9 @@ export const getTimeEntriesByUserID = (userID: number) => {
       te.description
     FROM time_entry te
     JOIN code c ON te.code_id = c.code_id
-    WHERE te.created_by = ${userID}
+    WHERE
+      te.created_by = ${userID}
+      AND te.entry_date LIKE ${month} || '%'
     ORDER BY te.entry_date DESC, c.code_id
   ` as unknown as TimeEntry[];
 };

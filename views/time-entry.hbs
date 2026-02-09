@@ -3,9 +3,9 @@
 
   <section class="time-entry-overview">
     <div class="time-entry-overview-actions">
-      <div>
+      <form method="get" action="/time-entry" class="no-margin">
         {{#fields.month}}{{>form-select}}{{/fields.month}}
-      </div>
+      </form>
       <div>
         <a id="export-button" href="#" role="button" download>
           Vie Exceliin
@@ -37,7 +37,7 @@
   </section>
 
   <section>
-      <form class="new-time-entry" method="post" action="/time-entry">
+      <form class="new-time-entry" method="post">
         {{#fields.entryDate}}{{>form-input}}{{/fields.entryDate}}
         {{#fields.code}}{{>form-select}}{{/fields.code}}
         {{#fields.hours}}{{>form-input}}{{/fields.hours}}
@@ -91,9 +91,31 @@
 <script type="module">
   const exportButton = document.getElementById('export-button');
   const monthSelect = document.getElementById('month-select');
-  exportButton.href = `/export?month=${monthSelect.value}`;
+
+  const syncMonthFromUrl = () => {
+    const url = new URL(window.location.href);
+    const monthParam = url.searchParams.get('month');
+    if (monthParam) {
+      const originalValue = monthSelect.value;
+      monthSelect.value = monthParam;
+      if (!monthSelect.value) {
+        monthSelect.value = originalValue;
+        url.searchParams.set('month', originalValue);
+        window.history.replaceState({}, '', url);
+      }
+    } else {
+      const currentValue = monthSelect.value;
+      url.searchParams.set('month', currentValue);
+      window.history.replaceState({}, '', url);
+    }
+
+    exportButton.href = `/export?month=${monthSelect.value}`;
+  };
+
+  window.addEventListener('pageshow', syncMonthFromUrl);
+
   monthSelect.addEventListener('change', (event) => {
-    const selectedMonth = event.target.value;
-    exportButton.href = `/export?month=${selectedMonth}`;
+    event.preventDefault();
+    event.target.form.submit();
   });
 </script>

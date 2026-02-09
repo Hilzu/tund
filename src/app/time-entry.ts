@@ -6,7 +6,7 @@ import type { HonoVariables } from "../app.ts";
 import {
   upsertTimeEntry,
   deleteUserTimeEntryByID,
-  getTimeEntriesByUserID,
+  getTimeEntries,
 } from "../db/time-entry.ts";
 import { getCodes } from "../db/code.ts";
 import { formatDateMedium, formatHours } from "../service/format.ts";
@@ -19,12 +19,13 @@ type FieldErrors = Record<string, { errors: string[] } | undefined> | undefined;
 
 const timeEntryData = (
   userID: number,
+  queryParams?: Record<string, string>,
   fieldValues?: BodyData,
   errors?: string[],
   fieldErrors?: FieldErrors,
 ) => {
-  // TODO: use selected month to filter time entries
-  const timeEntries = getTimeEntriesByUserID(userID);
+  const month = queryParams?.month ?? "2026-02";
+  const timeEntries = getTimeEntries({ userID: userID, month });
 
   const hoursByCode = Map.groupBy(timeEntries, (entry) => entry.codeText)
     .entries()
@@ -133,10 +134,17 @@ const timeEntryData = (
         labelClass: "sr-only",
         // TODO: generate month options from current date and customer start date
         options: [
-          { value: "2026-01", label: "Tammikuu 2026" },
-          { value: "2026-02", label: "Helmikuu 2026" },
+          {
+            value: "2026-01",
+            label: "Tammikuu 2026",
+            selected: month === "2026-01",
+          },
+          {
+            value: "2026-02",
+            label: "Helmikuu 2026",
+            selected: month === "2026-02",
+          },
         ],
-        value: fieldValues?.month ?? "2026-01",
         errors: fieldErrors?.month?.errors,
       },
     },
@@ -145,7 +153,8 @@ const timeEntryData = (
 
 timeEntryApp.get("/", userRequired, (c) => {
   const user = c.get("user");
-  return renderView(c, "time-entry", timeEntryData(user.userID));
+  const q = c.req.query();
+  return renderView(c, "time-entry", timeEntryData(user.userID, q));
 });
 
 const CreateTimeEntry = z.object({
@@ -214,11 +223,18 @@ timeEntryApp.post("/", userRequired, async (c) => {
       errors = ["Tuntematon toiminto"];
   }
 
+  if (c.res.status === 200) {
+    const searchParams = new URLSearchParams();
+    searchParams.set("month", c.req.query("month") ?? "");
+    return c.redirect(`/time-entry?${searchParams.toString()}`);
+  }
+
   return renderView(
     c,
     "time-entry",
     timeEntryData(
       user.userID,
+      c.req.query(),
       c.res.status === 200 ? undefined : body,
       errors,
       fieldErrors,
