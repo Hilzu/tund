@@ -39,9 +39,7 @@ const timeEntryData = (
 
   const hoursByDate = Map.groupBy(timeEntries, (entry) => entry.entryDate);
   const calendarItems = [];
-  // TODO: use selected month to generate calendar
-  const calendarDate = new Date();
-  calendarDate.setDate(1);
+  const calendarDate = isoDateStringToDate(`${month}-01`);
   const currentMonth = calendarDate.getMonth();
   const endMonth = currentMonth + 1;
   const endYear = calendarDate.getFullYear();
