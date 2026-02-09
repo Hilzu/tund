@@ -1,0 +1,1 @@
+@daily node src/cli/daily-cleanup.ts

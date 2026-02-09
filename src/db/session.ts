@@ -28,3 +28,10 @@ export const getSession = (sessionId: string): Session | undefined => {
 export const deleteSession = (sessionId: string): void => {
   sql.run`DELETE FROM session WHERE session_id = ${sessionId}`;
 };
+
+export const deleteOldSessions = () => {
+  return sql.run`
+    DELETE FROM session
+    WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')
+  `;
+};

@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 
 import { styleText } from "node:util";
+import { logTimestamp } from "./config.ts";
 
 const stringifyData = (data: Record<string, unknown>): string => {
   return Object.entries(data)
@@ -44,7 +45,8 @@ const log = (
     : l === "WARN" ? "yellow"
     : l === "ERROR" ? "red"
     : "white";
-  const logMessage = `[${styleText("gray", timestamp)}] [${styleText(levelColor, l)}] ${styleText("blueBright", message)}`;
+  const timestampStr = logTimestamp ? `[${styleText("gray", timestamp)}] ` : "";
+  const logMessage = `${timestampStr}[${styleText(levelColor, l)}] ${styleText("blueBright", message)}`;
   if (data && err) console.log(logMessage, stringifyData(data), err);
   else if (data) console.log(logMessage, stringifyData(data));
   else if (err) console.log(logMessage, err);

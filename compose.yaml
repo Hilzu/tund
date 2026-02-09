@@ -1,17 +1,29 @@
 services:
   web:
-    build: .
+    build:
+      context: .
+      target: app
     init: true
     restart: unless-stopped
     ports:
       - "127.0.0.1:8863:8863"
     volumes:
       - "tund-data:/var/lib/tund"
-    environment:
+    environment: &env
       APP_ENV: production
       PORT: "8863"
       ORIGIN:
       COOKIE_SECRET:
+  scheduler:
+    build:
+      context: .
+      target: scheduler
+    restart: unless-stopped
+    volumes:
+      - "tund-data:/var/lib/tund"
+    environment:
+      <<: *env
+      LOG_TIMESTAMP: "false"
 
 volumes:
   tund-data:

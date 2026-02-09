@@ -23,3 +23,28 @@ USER node:node
 EXPOSE 8863
 ENTRYPOINT ["node"]
 CMD ["."]
+
+
+FROM app AS scheduler
+
+USER root:root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+# Latest releases available at https://github.com/aptible/supercronic/releases
+ENV SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v0.2.42/supercronic-linux-amd64 \
+    SUPERCRONIC_SHA1SUM=b444932b81583b7860849f59fdb921217572ece2 \
+    SUPERCRONIC=supercronic-linux-amd64
+
+RUN curl -fsSLO "$SUPERCRONIC_URL" \
+ && echo "${SUPERCRONIC_SHA1SUM}  ${SUPERCRONIC}" | sha1sum -c - \
+ && chmod +x "$SUPERCRONIC" \
+ && mv "$SUPERCRONIC" "/usr/local/bin/${SUPERCRONIC}" \
+ && ln -s "/usr/local/bin/${SUPERCRONIC}" /usr/local/bin/supercronic
+
+COPY resources/crontab /usr/local/etc/crontab
+
+USER node:node
+ENTRYPOINT ["supercronic"]
+CMD ["/usr/local/etc/crontab"]
