@@ -10,12 +10,25 @@ import {
 } from "../db/time-entry.ts";
 import { getCodes } from "../db/code.ts";
 import { formatDateMedium, formatHours } from "../service/format.ts";
-import { dateToISODateString, isoDateStringToDate } from "../service/date.ts";
+import {
+  dateToISODateString,
+  dateToISOMonthString,
+  isoDateStringToDate,
+} from "../service/date.ts";
 import { userRequired } from "../middleware/session-middleware.ts";
 
 export const timeEntryApp = new Hono<{ Variables: HonoVariables }>();
 
 type FieldErrors = Record<string, { errors: string[] } | undefined> | undefined;
+
+const QueryParams = z
+  .object({
+    month: z
+      .string()
+      .regex(/^\d{4}-\d{2}$/, "Kuukausi on muodossa YYYY-MM")
+      .catch(() => dateToISOMonthString(new Date())),
+  })
+  .default({ month: "" });
 
 const timeEntryData = (
   userID: number,
@@ -24,7 +37,7 @@ const timeEntryData = (
   errors?: string[],
   fieldErrors?: FieldErrors,
 ) => {
-  const month = queryParams?.month ?? "2026-02";
+  const { month } = QueryParams.parse(queryParams);
   const timeEntries = getTimeEntries({ userID: userID, month });
 
   const hoursByCode = Map.groupBy(timeEntries, (entry) => entry.codeText)
