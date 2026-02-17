@@ -3,7 +3,7 @@
 
   <section class="time-entry-overview">
     <div class="time-entry-overview-actions">
-      <form method="get" action="/time-entry" class="no-margin">
+      <form method="get" class="no-margin">
         {{#fields.month}}{{>form-select}}{{/fields.month}}
       </form>
       <div>
@@ -71,7 +71,7 @@
             <td>{{hours}}</td>
             <td>{{description}}</td>
             <td class="time-entry-actions">
-              <form method="post" action="/time-entry" class="no-margin">
+              <form method="post" class="no-margin">
                 <input type="hidden" name="timeEntryID" value="{{timeEntryID}}">
                 <button
                   type="submit"
