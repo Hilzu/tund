@@ -56,7 +56,7 @@ export const destroySession = (c: Context): void => {
   if (sessionID) deleteSession(sessionID);
 };
 
-interface UserMiddlewareVariables extends SessionVariables {
+export interface UserMiddlewareVariables extends SessionVariables {
   user: User;
 }
 

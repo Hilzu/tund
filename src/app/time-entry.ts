@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import type { BodyData } from "hono/utils/body";
 import { renderView } from "../view-engine.ts";
@@ -16,7 +16,10 @@ import {
   dateToISOMonthString,
   isoDateStringToDate,
 } from "../service/date.ts";
-import { userRequired } from "../middleware/session-middleware.ts";
+import {
+  type UserMiddlewareVariables,
+  userRequired,
+} from "../middleware/session-middleware.ts";
 
 export const timeEntryApp = new Hono<{ Variables: HonoVariables }>();
 
@@ -65,15 +68,36 @@ const generateCalendarItems = (
   return calendarItems;
 };
 
+const generateMonthOptions = (
+  start: string,
+  selectedMonth: string,
+): { value: string; label: string; selected: boolean }[] => {
+  const options = [];
+  const end = new Date();
+  const current = isoDateStringToDate(start);
+  while (current <= end) {
+    options.push({
+      value: dateToISOMonthString(current),
+      label: current.toLocaleDateString("fi-FI", {
+        year: "numeric",
+        month: "long",
+      }),
+      selected: dateToISOMonthString(current) === selectedMonth,
+    });
+    current.setMonth(current.getMonth() + 1);
+  }
+  return options;
+};
+
 const timeEntryData = (
-  userID: number,
-  queryParams?: Record<string, string>,
+  c: Context<{ Variables: UserMiddlewareVariables }>,
   fieldValues?: BodyData,
   errors?: string[],
   fieldErrors?: FieldErrors,
 ) => {
-  const { month } = QueryParams.parse(queryParams);
-  const timeEntries = getTimeEntries({ userID: userID, month });
+  const user = c.get("user");
+  const { month } = QueryParams.parse(c.req.query());
+  const timeEntries = getTimeEntries({ userID: user.userID, month });
 
   const hoursByCode = Map.groupBy(timeEntries, (entry) => entry.codeText)
     .entries()
@@ -93,6 +117,9 @@ const timeEntryData = (
     entryDate: formatDateMedium(isoDateStringToDate(entry.entryDate)),
     hours: formatHours(entry.minutes / 60),
   }));
+
+  const monthOptions = generateMonthOptions(user.startDate, month);
+
   const codes = getCodes();
   const today = dateToISODateString(new Date());
   return {
@@ -152,19 +179,7 @@ const timeEntryData = (
         inputClass: "no-margin",
         label: "Kuukausi",
         labelClass: "sr-only",
-        // TODO: generate month options from current date and customer start date
-        options: [
-          {
-            value: "2026-01",
-            label: "Tammikuu 2026",
-            selected: month === "2026-01",
-          },
-          {
-            value: "2026-02",
-            label: "Helmikuu 2026",
-            selected: month === "2026-02",
-          },
-        ],
+        options: monthOptions,
         errors: fieldErrors?.month?.errors,
       },
     },
@@ -172,9 +187,7 @@ const timeEntryData = (
 };
 
 timeEntryApp.get("/", userRequired, (c) => {
-  const user = c.get("user");
-  const q = c.req.query();
-  return renderView(c, "time-entry", timeEntryData(user.userID, q));
+  return renderView(c, "time-entry", timeEntryData(c));
 });
 
 const CreateTimeEntry = z.object({
@@ -253,8 +266,7 @@ timeEntryApp.post("/", userRequired, async (c) => {
     c,
     "time-entry",
     timeEntryData(
-      user.userID,
-      c.req.query(),
+      c,
       c.res.status === 200 ? undefined : body,
       errors,
       fieldErrors,

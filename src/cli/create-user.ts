@@ -13,7 +13,11 @@ const main = () => {
   if (!args.username || !args.password) {
     throw new Error("Both --username and --password must be provided");
   }
-  createUser(args.username, args.password);
+  createUser({
+    username: args.username,
+    password: args.password,
+    startDate: new Date().toISOString(),
+  });
   logger.info(`User "${args.username}" created successfully.`);
 };
 
