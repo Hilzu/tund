@@ -7,6 +7,7 @@ import {
   upsertTimeEntry,
   deleteUserTimeEntryByID,
   getTimeEntries,
+  type TimeEntry,
 } from "../db/time-entry.ts";
 import { getCodes } from "../db/code.ts";
 import { formatDateMedium, formatHours } from "../service/format.ts";
@@ -30,27 +31,10 @@ const QueryParams = z
   })
   .default({ month: "" });
 
-const timeEntryData = (
-  userID: number,
-  queryParams?: Record<string, string>,
-  fieldValues?: BodyData,
-  errors?: string[],
-  fieldErrors?: FieldErrors,
-) => {
-  const { month } = QueryParams.parse(queryParams);
-  const timeEntries = getTimeEntries({ userID: userID, month });
-
-  const hoursByCode = Map.groupBy(timeEntries, (entry) => entry.codeText)
-    .entries()
-    .map(([codeText, entries]) => {
-      const hours = entries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
-      return { codeText, hours: formatHours(hours) };
-    })
-    .toArray();
-  const totalHours =
-    timeEntries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
-
-  const hoursByDate = Map.groupBy(timeEntries, (entry) => entry.entryDate);
+const generateCalendarItems = (
+  month: string,
+  hoursByDate: Map<string, TimeEntry[]>,
+): { date: number; className: string }[] => {
   const calendarItems = [];
   const calendarDate = isoDateStringToDate(`${month}-01`);
   const currentMonth = calendarDate.getMonth();
@@ -78,6 +62,31 @@ const timeEntryData = (
     calendarItems.push({ date: calendarDate.getDate(), className });
     calendarDate.setDate(calendarDate.getDate() + 1);
   }
+  return calendarItems;
+};
+
+const timeEntryData = (
+  userID: number,
+  queryParams?: Record<string, string>,
+  fieldValues?: BodyData,
+  errors?: string[],
+  fieldErrors?: FieldErrors,
+) => {
+  const { month } = QueryParams.parse(queryParams);
+  const timeEntries = getTimeEntries({ userID: userID, month });
+
+  const hoursByCode = Map.groupBy(timeEntries, (entry) => entry.codeText)
+    .entries()
+    .map(([codeText, entries]) => {
+      const hours = entries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
+      return { codeText, hours: formatHours(hours) };
+    })
+    .toArray();
+  const totalHours =
+    timeEntries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
+
+  const hoursByDate = Map.groupBy(timeEntries, (entry) => entry.entryDate);
+  const calendarItems = generateCalendarItems(month, hoursByDate);
 
   const timeEntriesView = timeEntries.map((entry) => ({
     ...entry,

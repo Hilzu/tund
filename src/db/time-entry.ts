@@ -1,6 +1,6 @@
 import { sql } from "./db.ts";
 
-interface TimeEntry {
+export interface TimeEntry {
   timeEntryID: number;
   entryDate: string;
   codeText: string;
