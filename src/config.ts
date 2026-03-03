@@ -48,3 +48,5 @@ export const origin = new URL(getEnv("ORIGIN"));
 export const cookieSecret = Buffer.from(getEnv("COOKIE_SECRET"), "base64");
 
 export const logTimestamp = getEnv("LOG_TIMESTAMP", "true") === "true";
+
+export const backupDirectory = getEnv("BACKUP_DIRECTORY", "./backups");

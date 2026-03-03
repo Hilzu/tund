@@ -44,6 +44,7 @@ RUN curl -fsSLO "$SUPERCRONIC_URL" \
  && ln -s "/usr/local/bin/${SUPERCRONIC}" /usr/local/bin/supercronic
 
 COPY resources/crontab /usr/local/etc/crontab
+RUN mkdir -p /var/backups/tund && chown node:node /var/backups/tund
 
 USER node:node
 ENTRYPOINT ["supercronic"]

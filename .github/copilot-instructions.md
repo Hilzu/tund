@@ -1,4 +1,4 @@
-- Node.js is the runtime environment for this project. Other runtimes are not supported.
+- Node.js is the runtime environment for this project. Other runtimes like Deno are NOT supported.
 - The database used in the project is SQLite. Use its dialect in queries.
 - The HTTP framework used is Hono.
 - The project uses TypeScript. Ensure type safety in your code.

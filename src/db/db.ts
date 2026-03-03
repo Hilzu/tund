@@ -1,10 +1,12 @@
 import {
   DatabaseSync,
+  backup as backupDatabase,
   type SQLInputValue,
   type SQLOutputValue,
 } from "node:sqlite";
 import exitHook from "exit-hook";
 import { databaseFile } from "../config.ts";
+import { logger } from "../logger.ts";
 
 const db = new DatabaseSync(databaseFile);
 
@@ -26,6 +28,14 @@ export const all = (sql: string, params: ParamsType = {}): RowType[] => {
 
 export const exec = (sql: string): void => {
   db.exec(sql);
+};
+
+export const backup = async (backupFile: string): Promise<void> => {
+  await backupDatabase(db, backupFile, {
+    progress: (info) => {
+      logger.info("Database backup progress", { ...info });
+    },
+  });
 };
 
 exitHook(() => {
