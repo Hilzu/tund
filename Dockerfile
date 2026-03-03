@@ -1,6 +1,6 @@
 ARG NODE_VERSION=25.7.0
 
-FROM node:${NODE_VERSION} AS deps
+FROM node:${NODE_VERSION}-trixie AS deps
 ENV NODE_ENV=production
 WORKDIR /opt/deps
 RUN npm install -g pnpm@10.30.3
@@ -8,7 +8,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod && mkdir -p node_modules
 
 
-FROM node:${NODE_VERSION}-slim AS app
+FROM node:${NODE_VERSION}-trixie-slim AS app
 ENV NODE_ENV=production
 ENV PORT=8863
 ENV DATABASE_FILE=/var/lib/tund/db.sqlite
