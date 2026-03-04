@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
     volumes:
       - "tund-data:/var/lib/tund"
-      - "./backups:/var/backups/tund"
+      - "${HOST_BACKUP_DIR:-./backups}:/var/backups/tund"
     environment:
       <<: *env
       LOG_TIMESTAMP: "false"
