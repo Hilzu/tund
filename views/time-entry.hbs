@@ -118,4 +118,19 @@
     event.preventDefault();
     event.target.form.submit();
   });
+
+  const toLocalDateString = (d) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  const loadedDate = toLocalDateString(new Date());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const currentDate = toLocalDateString(new Date());
+      if (currentDate !== loadedDate) {
+        location.reload();
+      }
+    }
+  });
 </script>
