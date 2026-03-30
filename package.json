@@ -8,8 +8,8 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=25.7.0",
-    "pnpm": "^10.30.3"
+    "node": ">=25.8.2",
+    "pnpm": "^10.33.0"
   },
   "scripts": {
     "cli:create-user": "node --env-file .env ./src/cli/create-user.ts",
