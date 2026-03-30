@@ -29,25 +29,25 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^25.3.3",
+    "@types/node": "^25.5.0",
     "concurrently": "^9.2.1",
-    "eslint": "^10.0.2",
+    "eslint": "^10.1.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.4",
-    "eslint-plugin-import-x": "^4.16.1",
+    "eslint-plugin-import-x": "^4.16.2",
     "eslint-plugin-n": "^17.24.0",
     "globals": "^17.4.0",
     "prettier": "3.8.1",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.56.1"
+    "typescript-eslint": "^8.57.2"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.9",
+    "@hono/node-server": "^1.19.11",
     "@picocss/pico": "^2.1.1",
     "exceljs": "^4.4.0",
     "exit-hook": "^5.1.0",
-    "handlebars": "^4.7.8",
-    "hono": "^4.12.3",
+    "handlebars": "^4.7.9",
+    "hono": "^4.12.9",
     "zod": "^4.3.6"
   }
 }
