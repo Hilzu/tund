@@ -4,13 +4,10 @@ import prettier from "eslint-config-prettier/flat";
 import nodePlugin from "eslint-plugin-n";
 import globals from "globals";
 import { importX } from "eslint-plugin-import-x";
-import { defineConfig } from "eslint/config";
+import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig(
-  // https://eslint.org/docs/latest/use/configure/ignore
-  {
-    ignores: ["**/dist/"],
-  },
+  globalIgnores(["**/dist/"]),
 
   js.configs.recommended,
 
@@ -54,7 +51,7 @@ export default defineConfig(
       "n/file-extension-in-import": ["error", "always"],
       "n/no-unsupported-features/node-builtins": [
         "error",
-        { ignores: ["import.meta.main", "sqlite"] },
+        { ignores: ["import.meta.main", "sqlite", "crypto.argon2Sync"] },
       ],
       "n/prefer-node-protocol": "error",
       "no-console": "error",
