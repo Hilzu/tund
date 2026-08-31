@@ -1,23 +1,73 @@
-# Agents
+# AGENTS.md
+
+## Project
+
+`tund` is a server-rendered time-tracking web application.
+
+- Runtime: Node.js >= 26.2
+- Package manager: pnpm 11
+- Language: strict TypeScript using native type stripping
+- HTTP framework: Hono
+- Database: SQLite through `node:sqlite`
+- Views: Handlebars
+- Tests: `node:test`
+
+## Repository structure
+
+- `src/app/`: Hono routes and request handling
+- `src/db/`: SQLite access and schema
+- `src/middleware/`: Hono middleware
+- `src/service/`: application and domain services
+- `src/cli/`: command-line entry points
+- `views/`: Handlebars templates and partials
+- `public/`: static assets
+
+Place new code in the layer that already owns the relevant behavior. Follow adjacent code before introducing a new abstraction.
 
 ## Commands
 
-- `pnpm test`: Run tests, check formatting and linting.
-- `pnpm fix`: Fix formatting and linting issues.
+- `pnpm test`: Run tests, type checking, linting, and formatting checks.
+- `pnpm test-node`: Run the Node.js test suite.
+- `pnpm test:types`: Run TypeScript checks.
+- `pnpm test:lint`: Run ESLint.
+- `pnpm test:format`: Check formatting.
+- `pnpm fix`: Apply Prettier and ESLint fixes.
+- `pnpm dev`: Start the development server and TypeScript watcher.
 
-## Code conventions
+## Implementation conventions
 
-- Node.js is the runtime environment for this project. Other runtimes like Deno are NOT supported.
-- The database used in the project is SQLite. Use its dialect in queries.
-- The HTTP framework used is Hono.
-- The project uses TypeScript. Ensure type safety in your code.
-- The app is a server rendered web application.
-- Use modern JavaScript and Node.js features.
-- Prefer using async/await for asynchronous operations.
-- Prefer native Node.js modules and features over third-party libraries when possible.
-- The templates are written with Handlebars. Prefer using Mustache syntax instead of Handlebars extensions.
+- Use Node.js APIs; do not add support for Deno or other runtimes.
+- Preserve strict TypeScript safety. Avoid `any`, unsafe assertions, and suppressions unless they are justified.
+- Include `.ts` extensions in relative imports.
+- Use `node:` prefixes for built-in modules.
+- Use type-only imports and exports where applicable.
+- Prefer native Node.js features over dependencies. Add a dependency only when it provides clear value that would be costly to implement locally.
+- Use async/await for asynchronous work. Do not make synchronous SQLite operations artificially asynchronous.
+- Use the shared logger instead of `console`.
+- Keep route handlers small; move reusable domain logic into `src/service/` and persistence into `src/db/`.
+- Use parameterized SQLite queries. Never interpolate untrusted input into SQL strings.
+- Use SQLite syntax and preserve foreign-key and transaction behavior.
+- Keep presentation logic out of Handlebars templates. Prefer Mustache-compatible interpolation and existing partial patterns.
+- Validate untrusted input at the application boundary.
+- Add or update `node:test` coverage for behavior changes and bug fixes.
 
 ## Workflow
 
-- Run `pnpm test` to verify code
-- Run `pnpm fix` to fix formatting and linting issues
+1. Read the relevant implementation, tests, and neighboring modules before editing.
+2. Make the smallest coherent change that satisfies the request.
+3. Preserve existing behavior unless the task explicitly changes it.
+4. Run focused checks while developing when practical.
+5. Run `pnpm test` before finishing.
+6. If checks report fixable formatting or lint problems, run `pnpm fix`, review the resulting diff, and rerun `pnpm test`.
+
+Do not modify unrelated files or reformat unrelated code.
+
+## Completion criteria
+
+A change is complete when:
+
+- The requested behavior is implemented.
+- Relevant tests cover the change.
+- `pnpm test` passes.
+- No secrets, local database files, generated artifacts, or unrelated changes are included.
+- The final report states what changed and which validation was run.
