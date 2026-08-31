@@ -30,6 +30,18 @@ export const exec = (sql: string): void => {
   db.exec(sql);
 };
 
+export const transaction = <T>(callback: () => T): T => {
+  db.exec("BEGIN");
+  try {
+    const result = callback();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+};
+
 export const backup = async (backupFile: string): Promise<void> => {
   await backupDatabase(db, backupFile, {
     progress: (info) => {

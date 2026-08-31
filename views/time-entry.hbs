@@ -37,8 +37,12 @@
   </section>
 
   <section>
+      <p class="time-entry-form-help">
+        Toistoväli lisää kirjauksen arkipäiville ja jättää olemassa olevat kirjaukset ennalleen.
+      </p>
       <form class="new-time-entry" method="post">
         {{#fields.entryDate}}{{>form-input}}{{/fields.entryDate}}
+        {{#fields.repeatUntil}}{{>form-input}}{{/fields.repeatUntil}}
         {{#fields.code}}{{>form-select}}{{/fields.code}}
         {{#fields.hours}}{{>form-input}}{{/fields.hours}}
         {{#fields.description}}{{>form-input}}{{/fields.description}}
@@ -47,7 +51,7 @@
             type="submit"
             name="_action"
             value="create"
-          >+</button>
+          >Lisää</button>
         </div>
       </form>
   </section>

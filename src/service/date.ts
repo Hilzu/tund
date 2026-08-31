@@ -12,3 +12,18 @@ export const dateToISODateString = (date: Date): string => {
   const day = String(date.getDate()).padStart(2, "0");
   return `${dateToISOMonthString(date)}-${day}`;
 };
+
+export const getWeekdaysInRange = (start: string, end: string): string[] => {
+  const dates = [];
+  const current = isoDateStringToDate(start);
+  const last = isoDateStringToDate(end);
+
+  while (current <= last) {
+    if (current.getDay() !== 0 && current.getDay() !== 6) {
+      dates.push(dateToISODateString(current));
+    }
+    current.setDate(current.getDate() + 1);
+  }
+
+  return dates;
+};

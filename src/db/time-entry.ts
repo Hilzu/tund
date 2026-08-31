@@ -1,4 +1,4 @@
-import { sql } from "./db.ts";
+import { sql, transaction } from "./db.ts";
 
 export interface TimeEntry {
   timeEntryID: number;
@@ -63,6 +63,34 @@ export const upsertTimeEntry = ({
       minutes = EXCLUDED.minutes + minutes,
       description = coalesce(description, EXCLUDED.description)
   `;
+};
+
+const insertTimeEntryIfMissing = ({
+  userID,
+  codeID,
+  entryDate,
+  minutes,
+  description,
+}: CreateTimeEntryParams) => {
+  sql.run`
+    INSERT INTO time_entry (entry_date, code_id, minutes, description, created_by)
+    VALUES (
+      ${entryDate},
+      ${codeID},
+      ${minutes},
+      ${nonBlankString(description)},
+      ${userID}
+    )
+    ON CONFLICT (entry_date, code_id) DO NOTHING
+  `;
+};
+
+export const insertTimeEntries = (entries: CreateTimeEntryParams[]) => {
+  transaction(() => {
+    for (const entry of entries) {
+      insertTimeEntryIfMissing(entry);
+    }
+  });
 };
 
 interface DeleteUserTimeEntryByID {

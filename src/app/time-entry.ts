@@ -4,16 +4,18 @@ import type { BodyData } from "hono/utils/body";
 import { renderView } from "../view-engine.ts";
 import type { HonoVariables } from "../app.ts";
 import {
-  upsertTimeEntry,
   deleteUserTimeEntryByID,
   getTimeEntries,
+  insertTimeEntries,
   type TimeEntry,
+  upsertTimeEntry,
 } from "../db/time-entry.ts";
 import { getCodes } from "../db/code.ts";
 import { formatDateMedium, formatHours } from "../service/format.ts";
 import {
   dateToISODateString,
   dateToISOMonthString,
+  getWeekdaysInRange,
   isoDateStringToDate,
 } from "../service/date.ts";
 import {
@@ -136,15 +138,21 @@ const timeEntryData = (
         type: "date",
         name: "entryDate",
         label: "Päivämäärä",
-        labelClass: "sr-only",
         value: fieldValues?.entryDate ?? today,
         errors: fieldErrors?.entryDate?.errors,
+      },
+      repeatUntil: {
+        id: "repeat-until",
+        type: "date",
+        name: "repeatUntil",
+        label: "Toista asti (arkipäivät)",
+        value: fieldValues?.repeatUntil ?? "",
+        errors: fieldErrors?.repeatUntil?.errors,
       },
       code: {
         id: "code-id",
         name: "codeID",
         label: "Tuntikoodi",
-        labelClass: "sr-only",
         options: codes.map((code) => ({
           value: code.codeID,
           label: code.label,
@@ -159,7 +167,6 @@ const timeEntryData = (
         step: "0.1",
         label: "Tunnit",
         placeholder: "Tunnit",
-        labelClass: "sr-only",
         value: fieldValues?.hours ?? "",
         errors: fieldErrors?.hours?.errors,
       },
@@ -169,7 +176,6 @@ const timeEntryData = (
         type: "text",
         label: "Kuvaus",
         placeholder: "Kuvaus (valinnainen)",
-        labelClass: "sr-only",
         value: fieldValues?.description ?? "",
         errors: fieldErrors?.description?.errors,
       },
@@ -190,18 +196,54 @@ timeEntryApp.get("/", userRequired, (c) => {
   return renderView(c, "time-entry", timeEntryData(c));
 });
 
-const CreateTimeEntry = z.object({
-  entryDate: z.iso.date(),
-  codeID: z.coerce.number().int(),
-  hours: z.coerce
-    .number()
-    .min(0.1, "Vähintään 0.1 tuntia")
-    .max(24, "Enintään 24 tuntia"),
-  description: z
-    .string()
-    .max(500, "Kuvaus voi olla enintään 500 merkkiä")
-    .optional(),
-});
+const CreateTimeEntry = z
+  .object({
+    entryDate: z.iso.date(),
+    repeatUntil: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.iso.date().optional(),
+    ),
+    codeID: z.coerce.number().int(),
+    hours: z.coerce
+      .number()
+      .min(0.1, "Vähintään 0.1 tuntia")
+      .max(24, "Enintään 24 tuntia"),
+    description: z
+      .string()
+      .max(500, "Kuvaus voi olla enintään 500 merkkiä")
+      .optional(),
+  })
+  .superRefine((data, context) => {
+    if (!data.repeatUntil) return;
+
+    if (data.repeatUntil < data.entryDate) {
+      context.addIssue({
+        code: "custom",
+        path: ["repeatUntil"],
+        message: "Päättymispäivä ei voi olla aloituspäivää aikaisempi",
+      });
+      return;
+    }
+
+    const maximumEndDate = isoDateStringToDate(data.entryDate);
+    maximumEndDate.setDate(maximumEndDate.getDate() + 366);
+    if (data.repeatUntil > dateToISODateString(maximumEndDate)) {
+      context.addIssue({
+        code: "custom",
+        path: ["repeatUntil"],
+        message: "Aikaväli voi olla enintään 366 päivää",
+      });
+      return;
+    }
+
+    if (getWeekdaysInRange(data.entryDate, data.repeatUntil).length === 0) {
+      context.addIssue({
+        code: "custom",
+        path: ["repeatUntil"],
+        message: "Aikavälillä ei ole arkipäiviä",
+      });
+    }
+  });
 
 const DeleteTimeEntry = z.object({
   timeEntryID: z.coerce.number().int(),
@@ -225,13 +267,26 @@ timeEntryApp.post("/", userRequired, async (c) => {
 
       const data = result.data;
       const minutes = Math.round(data.hours * 60);
-      upsertTimeEntry({
-        userID: user.userID,
-        entryDate: data.entryDate,
-        codeID: data.codeID,
-        minutes,
-        description: data.description,
-      });
+      if (data.repeatUntil) {
+        const entryDates = getWeekdaysInRange(data.entryDate, data.repeatUntil);
+        insertTimeEntries(
+          entryDates.map((entryDate) => ({
+            userID: user.userID,
+            entryDate,
+            codeID: data.codeID,
+            minutes,
+            description: data.description,
+          })),
+        );
+      } else {
+        upsertTimeEntry({
+          userID: user.userID,
+          entryDate: data.entryDate,
+          codeID: data.codeID,
+          minutes,
+          description: data.description,
+        });
+      }
       break;
     }
     case "delete": {

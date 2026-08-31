@@ -35,12 +35,20 @@
   display: flex;
   gap: 1rem;
   justify-content: space-between;
+  align-items: flex-end;
+}
+
+.time-entry-form-help {
+  color: var(--pico-muted-color);
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
 }
 
 @media (max-width: 720px) {
   .new-time-entry {
     flex-direction: column;
     gap: 0;
+    align-items: stretch;
   }
 }
 
