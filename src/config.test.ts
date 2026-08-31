@@ -15,4 +15,15 @@ await test("getEnv", async (t) => {
       assert.equal(env, "default");
     },
   );
+
+  await t.test(
+    "should reject a missing required environment variable",
+    (_t) => {
+      const key = "TUND_TEST_REQUIRED_ENV";
+      delete process.env.TUND_TEST_REQUIRED_ENV;
+      assert.throws(() => getEnv(key), {
+        message: `Environment variable ${key} is required`,
+      });
+    },
+  );
 });

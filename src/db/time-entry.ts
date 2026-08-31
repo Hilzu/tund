@@ -6,7 +6,7 @@ export interface TimeEntry {
   codeText: string;
   codeLabel: string;
   minutes: number;
-  description: string;
+  description: string | null;
 }
 
 interface GetTimeEntriesParams {

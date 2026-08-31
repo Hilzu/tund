@@ -116,4 +116,3 @@ BEGIN
   SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
   WHERE time_entry_id = OLD.time_entry_id;
 END;
-

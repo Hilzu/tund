@@ -24,7 +24,7 @@ loginApp.post("/", async (c) => {
     return renderView(c, "login", {
       errors: error.errors,
       fieldErrors: error.properties,
-      fieldValues: body,
+      fieldValues: { username: body.username },
     });
   }
 

@@ -1,9 +1,12 @@
 import { Hono } from "hono";
-import { destroySession } from "../middleware/session-middleware.ts";
+import {
+  destroySession,
+  type SessionVariables,
+} from "../middleware/session-middleware.ts";
 
-export const logoutApp = new Hono();
+export const logoutApp = new Hono<{ Variables: SessionVariables }>();
 
 logoutApp.get("/", (c) => {
-  destroySession(c);
+  destroySession(c, c.get("sessionID"));
   return c.redirect("/");
 });

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { requestLogger } from "./middleware/request-logger.ts";
@@ -19,6 +20,7 @@ app.notFound(function notFoundHandler(c) {
 });
 
 app.onError(function onErrorHandler(err, c) {
+  if (err instanceof HTTPException) return err.getResponse();
   logger.error("Error handling request", err, {
     requestId: c.get("requestId"),
   });

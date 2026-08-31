@@ -51,8 +51,11 @@ export const createSession = async (
   });
 };
 
-export const destroySession = (c: Context): void => {
-  const sessionID = deleteCookie(c, sessionCookieName);
+export const destroySession = (
+  c: Context,
+  sessionID: string | undefined,
+): void => {
+  deleteCookie(c, sessionCookieName);
   if (sessionID) deleteSession(sessionID);
 };
 
@@ -73,7 +76,7 @@ export const userRequired = createMiddleware<{
       userID,
       sessionID: c.get("sessionID"),
     });
-    destroySession(c);
+    destroySession(c, c.get("sessionID"));
     return c.redirect("/login");
   }
 

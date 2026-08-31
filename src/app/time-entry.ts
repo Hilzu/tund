@@ -254,12 +254,14 @@ timeEntryApp.post("/", userRequired, async (c) => {
   const body = await c.req.parseBody({ dot: false, all: false });
   let errors: string[] = [];
   let fieldErrors: FieldErrors = undefined;
+  let hasErrors = false;
   switch (body._action) {
     case "create": {
       const result = CreateTimeEntry.safeParse(body);
       if (!result.success) {
         const error = z.treeifyError(result.error);
         c.status(400);
+        hasErrors = true;
         errors = error.errors;
         fieldErrors = error.properties;
         break;
@@ -294,6 +296,7 @@ timeEntryApp.post("/", userRequired, async (c) => {
       if (!result.success) {
         const error = z.treeifyError(result.error);
         c.status(400);
+        hasErrors = true;
         errors = error.errors;
         fieldErrors = error.properties;
         break;
@@ -308,10 +311,11 @@ timeEntryApp.post("/", userRequired, async (c) => {
     }
     default:
       c.status(400);
+      hasErrors = true;
       errors = ["Tuntematon toiminto"];
   }
 
-  if (c.res.status === 200) {
+  if (!hasErrors) {
     const searchParams = new URLSearchParams();
     searchParams.set("month", c.req.query("month") ?? "");
     return c.redirect(`/time-entry?${searchParams.toString()}`);
@@ -320,11 +324,6 @@ timeEntryApp.post("/", userRequired, async (c) => {
   return renderView(
     c,
     "time-entry",
-    timeEntryData(
-      c,
-      c.res.status === 200 ? undefined : body,
-      errors,
-      fieldErrors,
-    ),
+    timeEntryData(c, body, errors, fieldErrors),
   );
 });

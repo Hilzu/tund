@@ -18,7 +18,7 @@ export const upsertSession = ({ sessionID, userID }: Session): void => {
 export const getSession = (sessionId: string): Session | undefined => {
   return sql.get`
     SELECT
-      session_id AS sessionId,
+      session_id AS sessionID,
       user_id AS userID
     FROM session
     WHERE session_id = ${sessionId}
