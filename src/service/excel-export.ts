@@ -19,6 +19,7 @@ const createExport = (params: CreateExportParams) => () => {
     { header: "Päivämäärä", key: "date", width: 15 },
     { header: "Tunnit", key: "hours", width: 10 },
     { header: "Tuntikoodi", key: "projectCode", width: 20 },
+    { header: "Kuvaus", key: "description", width: 50 },
   ];
   const headerRow = ws.getRow(1);
   headerRow.font = { bold: true };
@@ -31,6 +32,7 @@ const createExport = (params: CreateExportParams) => () => {
       date: formatDateShort(isoDateStringToDate(entry.entryDate)),
       hours: hours,
       projectCode: entry.codeText,
+      description: entry.description,
     }).commit();
   }
 

@@ -295,6 +295,13 @@ await describe("web application", async () => {
       codeID: 10,
       entryDate: "2026-08-31",
       minutes: 90,
+      description: "Sprint review",
+    });
+    insertTestTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-08-03",
+      minutes: 60,
     });
     insertTestTimeEntry({
       userID: 2,
@@ -321,13 +328,19 @@ await describe("web application", async () => {
     await workbook.xlsx.load(await response.arrayBuffer());
     const worksheet = workbook.getWorksheet("Tunnit");
     assert.ok(worksheet);
-    assert.equal(worksheet.rowCount, 2);
+    assert.equal(worksheet.rowCount, 3);
     assert.equal(worksheet.getCell("A1").value, "Päivämäärä");
     assert.equal(worksheet.getCell("B1").value, "Tunnit");
     assert.equal(worksheet.getCell("C1").value, "Tuntikoodi");
-    assert.equal(worksheet.getCell("A2").value, "31.08.2026");
-    assert.equal(worksheet.getCell("B2").value, 1.5);
+    assert.equal(worksheet.getCell("D1").value, "Kuvaus");
+    assert.equal(worksheet.getCell("A2").value, "03.08.2026");
+    assert.equal(worksheet.getCell("B2").value, 1);
     assert.equal(worksheet.getCell("C2").value, "PROJECT");
+    assert.equal(worksheet.getCell("D2").value, null);
+    assert.equal(worksheet.getCell("A3").value, "31.08.2026");
+    assert.equal(worksheet.getCell("B3").value, 1.5);
+    assert.equal(worksheet.getCell("C3").value, "PROJECT");
+    assert.equal(worksheet.getCell("D3").value, "Sprint review");
   });
 
   await it("requires a month for exports", async () => {

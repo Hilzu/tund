@@ -110,10 +110,19 @@ export const deleteUserTimeEntryByID = ({
 
 export const getTimeEntriesForExport = (userID: number, month: string) => {
   return sql.iterate`
-    SELECT entry_date AS entryDate, code_text AS codeText, minutes
+    SELECT
+      entry_date AS entryDate,
+      code_text AS codeText,
+      minutes,
+      description
     FROM time_entry
     JOIN code ON time_entry.code_id = code.code_id
     WHERE time_entry.created_by = ${userID} AND entry_date LIKE ${month} || '%'
     ORDER BY entry_date
-  ` as unknown as { entryDate: string; codeText: number; minutes: number }[];
+  ` as unknown as {
+    entryDate: string;
+    codeText: string;
+    minutes: number;
+    description: string | null;
+  }[];
 };
