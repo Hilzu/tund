@@ -39,16 +39,17 @@
     "eslint-plugin-n": "^18.5.0",
     "globals": "^17.14.0",
     "prettier": "3.9.10",
+    "read-excel-file": "^9.3.14",
     "typescript": "npm:@typescript/typescript6@~6.0.2",
     "typescript-eslint": "^8.72.1"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.6",
     "@picocss/pico": "^2.1.1",
-    "exceljs": "^4.4.0",
     "exit-hook": "^5.1.0",
     "hono": "^4.13.17",
     "oxc-transform": "0.158.0",
+    "write-excel-file": "^4.1.1",
     "zod": "^4.6.7"
   }
 }
