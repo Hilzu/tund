@@ -31,11 +31,32 @@
   }
 }
 
+/*
+ * Each field spans three shared rows (label, input, error message) through
+ * subgrid, so inputs stay aligned when labels wrap or a field shows an error.
+ * The columns are the five fields followed by the submit button.
+ */
 .new-time-entry {
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr) auto;
+  column-gap: 1rem;
+  row-gap: 0;
+}
+
+.new-time-entry .form-input-container,
+.new-time-entry .form-select-container {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+.new-time-entry label {
+  align-self: end;
+}
+
+.new-time-entry-submit {
+  grid-row: 2;
+  grid-column: -2;
 }
 
 .time-entry-form-help {
@@ -46,15 +67,13 @@
 
 @media (max-width: 720px) {
   .new-time-entry {
-    flex-direction: column;
-    gap: 0;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
   }
-}
 
-.new-time-entry .form-input-container,
-.new-time-entry .form-select-container {
-  flex: 1;
+  .new-time-entry-submit {
+    grid-row: auto;
+    grid-column: auto;
+  }
 }
 
 .time-entry-overview-actions {

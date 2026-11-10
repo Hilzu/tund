@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { csrf } from "hono/csrf";
-import { renderView } from "../view-engine.ts";
 import { origin } from "../config.ts";
 import { getUserByID } from "../db/user.ts";
 import type { HonoVariables } from "../app.ts";
+import { HomePage } from "../views/home.tsx";
 import { logoutApp } from "./logout.ts";
 import { loginApp } from "./login.ts";
 import { timeEntryApp } from "./time-entry.ts";
@@ -27,5 +27,5 @@ webApp.route("/export", exportApp);
 webApp.get("/", (c) => {
   const userID = c.get("userID");
   const user = userID ? getUserByID(userID) : undefined;
-  return renderView(c, "index", { user });
+  return c.html(HomePage({ user }));
 });

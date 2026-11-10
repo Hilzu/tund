@@ -252,6 +252,36 @@ await describe("web application", async () => {
     assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-09" }), []);
   });
 
+  await it("re-renders submitted values with field errors", async () => {
+    // Sorts before PROJECT, so it would be shown if the selection were lost.
+    insertTestCode({ codeID: 11, codeText: "ADMIN", label: "Admin" });
+    const cookie = await login();
+    const response = await postForm(
+      "/time-entry?month=2026-08",
+      { ...validTimeEntry, hours: "0", description: '"><b>Planning</b>' },
+      cookie,
+    );
+    const body = await response.text();
+
+    assert.equal(response.status, 400);
+    assert.match(body, /id="entry-date" name="entryDate" value="2026-08-31"/);
+    assert.match(
+      body,
+      /name="description" value="&quot;&gt;&lt;b&gt;Planning&lt;\/b&gt;"/,
+    );
+    assert.match(
+      body,
+      /id="hours" name="hours" value="0"[^>]*aria-invalid="true" aria-describedby="hours-error"/,
+    );
+    assert.match(
+      body,
+      /<small id="hours-error">Vähintään 0.1 tuntia.<\/small>/,
+    );
+    assert.match(body, /<option value="11">Admin<\/option>/);
+    assert.match(body, /<option value="10" selected="">Project work<\/option>/);
+    assert.match(body, /<script type="module" src="\/static\/time-entry\.js">/);
+  });
+
   await it("does not delete another user's entry", async () => {
     insertTestTimeEntry({
       timeEntryID: 100,

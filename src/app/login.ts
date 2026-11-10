@@ -1,13 +1,14 @@
 import * as z from "zod";
 import { Hono } from "hono";
 import { validateUserCredentials } from "../db/user.ts";
-import { renderView } from "../view-engine.ts";
+import { LoginPage } from "../views/login.tsx";
 import { createSession } from "../middleware/session-middleware.ts";
+import { formValue } from "./form.ts";
 
 export const loginApp = new Hono();
 
 loginApp.get("/", (c) => {
-  return renderView(c, "login");
+  return c.html(LoginPage({}));
 });
 
 const Login = z.object({
@@ -21,21 +22,25 @@ loginApp.post("/", async (c) => {
   if (!result.success) {
     const error = z.treeifyError(result.error);
     c.status(400);
-    return renderView(c, "login", {
-      errors: error.errors,
-      fieldErrors: error.properties,
-      fieldValues: { username: body.username },
-    });
+    return c.html(
+      LoginPage({
+        errors: error.errors,
+        fieldErrors: error.properties,
+        username: formValue(body.username),
+      }),
+    );
   }
 
   const loginBody = result.data;
   const user = validateUserCredentials(loginBody.username, loginBody.password);
   if (!user) {
     c.status(401);
-    return renderView(c, "login", {
-      errors: ["Virheellinen käyttäjätunnus tai salasana"],
-      fieldValues: { username: loginBody.username },
-    });
+    return c.html(
+      LoginPage({
+        errors: ["Virheellinen käyttäjätunnus tai salasana"],
+        username: loginBody.username,
+      }),
+    );
   }
 
   await createSession(c, user.userID);

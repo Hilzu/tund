@@ -2,7 +2,7 @@
   "name": "tund",
   "version": "0.0.0",
   "description": "",
-  "main": "src/main.ts",
+  "main": "src/index.ts",
   "author": "",
   "license": "UNLICENSED",
   "private": true,
@@ -22,7 +22,7 @@
     "format": "prettier --write .",
     "start": "node .",
     "test": "concurrently --group node:test:* && node --run test-node",
-    "test-node": "node --env-file src/test/test.env --test --test-reporter spec \"src/**/*.test.ts\"",
+    "test-node": "node --env-file src/test/test.env --import ./src/tsx-loader.ts --test --test-reporter spec \"src/**/*.test.{ts,tsx}\"",
     "test:format": "prettier --check .",
     "test:lint": "eslint .",
     "test:types": "tsc --noEmit --pretty"
@@ -47,8 +47,8 @@
     "@picocss/pico": "^2.1.1",
     "exceljs": "^4.4.0",
     "exit-hook": "^5.1.0",
-    "handlebars": "^4.7.9",
     "hono": "^4.13.5",
+    "oxc-transform": "0.157.0",
     "zod": "^4.5.4"
   }
 }

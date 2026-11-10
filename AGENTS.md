@@ -9,7 +9,7 @@
 - Language: strict TypeScript using native type stripping
 - HTTP framework: Hono
 - Database: SQLite through `node:sqlite`
-- Views: Handlebars
+- Views: Hono JSX (`.tsx`), transformed at load time by `src/tsx-loader.ts` using `oxc-transform`; there is no build step. The app starts from `src/index.ts` (package `main`), which registers the loader before loading `src/main.ts`
 - Tests: `node:test`
 
 ## Repository structure
@@ -19,7 +19,7 @@
 - `src/middleware/`: Hono middleware
 - `src/service/`: application and domain services
 - `src/cli/`: command-line entry points
-- `views/`: Handlebars templates and partials
+- `src/views/`: Hono JSX page and partial components
 - `public/`: static assets
 
 Place new code in the layer that already owns the relevant behavior. Follow adjacent code before introducing a new abstraction.
@@ -47,7 +47,9 @@ Place new code in the layer that already owns the relevant behavior. Follow adja
 - Keep route handlers small; move reusable domain logic into `src/service/` and persistence into `src/db/`.
 - Use parameterized SQLite queries. Never interpolate untrusted input into SQL strings.
 - Use SQLite syntax and preserve foreign-key and transaction behavior.
-- Keep presentation logic out of Handlebars templates. Prefer Mustache-compatible interpolation and existing partial patterns.
+- Keep view components presentational: prepare data in routes and services, and pass it to views as typed props. Reuse existing components such as `FormInput` and `FormSelect`.
+- Use JSX only in `.tsx` files under `src/views/`. Routes call page components as functions, for example `c.html(LoginPage(props))`.
+- Keep client-side scripts in `public/static/` rather than inline in views.
 - Validate untrusted input at the application boundary.
 - Add or update `node:test` coverage for behavior changes and bug fixes.
 

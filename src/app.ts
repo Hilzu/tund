@@ -2,8 +2,8 @@ import { randomBytes } from "node:crypto";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
-import { serveStatic } from "@hono/node-server/serve-static";
 import { requestLogger } from "./middleware/request-logger.ts";
+import { staticFiles } from "./middleware/static-files.ts";
 import { logger } from "./logger.ts";
 import { webApp } from "./app/web-app.ts";
 import {
@@ -27,7 +27,7 @@ app.onError(function onErrorHandler(err, c) {
   return c.text("Internal Server Error", 500);
 });
 
-app.use("/*", serveStatic({ root: "./public" }));
+app.use("/*", staticFiles("./public"));
 
 const generateRequestId = () => {
   return randomBytes(6).toString("hex");

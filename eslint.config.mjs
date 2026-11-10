@@ -51,7 +51,14 @@ export default defineConfig(
       "n/file-extension-in-import": ["error", "always"],
       "n/no-unsupported-features/node-builtins": [
         "error",
-        { ignores: ["import.meta.main", "sqlite", "crypto.argon2Sync"] },
+        {
+          ignores: [
+            "import.meta.main",
+            "sqlite",
+            "crypto.argon2Sync",
+            "module.registerHooks",
+          ],
+        },
       ],
       "n/prefer-node-protocol": "error",
       "no-console": "error",
@@ -65,6 +72,14 @@ export default defineConfig(
   {
     files: ["**/*.mjs", "**/*.cjs", "**/*.js"],
     ...tsConfigs.disableTypeChecked,
+  },
+  {
+    files: ["public/**/*.js"],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+      },
+    },
   },
   prettier,
 );

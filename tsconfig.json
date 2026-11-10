@@ -23,6 +23,10 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
 
+    // JSX options: .tsx files are transformed at load time by src/tsx-loader.ts
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+
     // Include global types for these @types/* packages
     "types": ["node"],
 
