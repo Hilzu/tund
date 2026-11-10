@@ -60,6 +60,12 @@ await describe("form views", async () => {
     );
   });
 
+  await it("starts the layout with the HTML doctype", async () => {
+    const html = String(await Layout({}));
+
+    assert.match(html, /^<!DOCTYPE html><html lang="fi">/);
+  });
+
   await it("escapes page-level errors in the layout", async () => {
     const html = String(
       await Layout({ errors: ["<b>Tuntematon</b> toiminto"] }),
