@@ -1,4 +1,4 @@
-import { FieldErrors } from "./form.tsx";
+import { errorAttributes, FieldErrors } from "./form.tsx";
 import { Layout } from "./layout.tsx";
 
 type LoginField = "username" | "password";
@@ -26,25 +26,21 @@ const LoginInput = ({
   autocomplete,
   value,
   errors,
-}: LoginInputProps) => {
-  const invalid = errors !== undefined;
-  return (
-    <>
-      <label for={name}>{label}</label>
-      <input
-        type={type}
-        id={name}
-        name={name}
-        autocomplete={autocomplete}
-        required
-        value={value}
-        aria-invalid={invalid ? "true" : undefined}
-        aria-describedby={invalid ? `${name}-error` : undefined}
-      />
-      <FieldErrors id={name} errors={errors} />
-    </>
-  );
-};
+}: LoginInputProps) => (
+  <>
+    <label for={name}>{label}</label>
+    <input
+      type={type}
+      id={name}
+      name={name}
+      autocomplete={autocomplete}
+      required
+      value={value}
+      {...errorAttributes(name, errors)}
+    />
+    <FieldErrors id={name} errors={errors} />
+  </>
+);
 
 export const LoginPage = ({
   errors,

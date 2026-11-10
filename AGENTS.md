@@ -9,7 +9,7 @@
 - Language: strict TypeScript using native type stripping
 - HTTP framework: Hono
 - Database: SQLite through `node:sqlite`
-- Views: Hono JSX (`.tsx`), transformed at load time by `src/tsx-loader.ts` using `oxc-transform`; there is no build step
+- Views: Hono JSX (`.tsx`), transformed at load time by `src/tsx-loader.ts` using `oxc-transform`; there is no build step. The app starts from `src/index.ts` (package `main`), which registers the loader before loading `src/main.ts`
 - Tests: `node:test`
 
 ## Repository structure

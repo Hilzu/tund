@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { validateUserCredentials } from "../db/user.ts";
 import { LoginPage } from "../views/login.tsx";
 import { createSession } from "../middleware/session-middleware.ts";
+import { formValue } from "./form.ts";
 
 export const loginApp = new Hono();
 
@@ -25,7 +26,7 @@ loginApp.post("/", async (c) => {
       LoginPage({
         errors: error.errors,
         fieldErrors: error.properties,
-        username: typeof body.username === "string" ? body.username : undefined,
+        username: formValue(body.username),
       }),
     );
   }

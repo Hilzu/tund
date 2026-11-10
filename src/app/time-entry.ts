@@ -25,13 +25,11 @@ import {
   type UserMiddlewareVariables,
   userRequired,
 } from "../middleware/session-middleware.ts";
+import { formValue } from "./form.ts";
 
 export const timeEntryApp = new Hono<{ Variables: HonoVariables }>();
 
 type FieldErrors = Record<string, { errors: string[] } | undefined> | undefined;
-
-const formValue = (value: string | File | undefined): string | undefined =>
-  typeof value === "string" ? value : undefined;
 
 const QueryParams = z
   .object({
@@ -129,6 +127,7 @@ const timeEntryData = (
   const monthOptions = generateMonthOptions(user.startDate, month);
 
   const codes = getCodes();
+  const selectedCodeID = formValue(fieldValues?.codeID);
   const today = dateToISODateString(new Date());
   return {
     timeEntries: timeEntriesView,
@@ -160,6 +159,7 @@ const timeEntryData = (
         options: codes.map((code) => ({
           value: String(code.codeID),
           label: code.label,
+          selected: String(code.codeID) === selectedCodeID,
         })),
         errors: fieldErrors?.codeID?.errors,
       },

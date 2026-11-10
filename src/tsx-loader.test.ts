@@ -28,6 +28,18 @@ await describe("transformTsx", async () => {
     assert.match(code, /from "\.\/side-effect\.ts"/);
   });
 
+  await it("loads .tsx modules imported with a query string and hash", async () => {
+    const url = new URL("./views/layout.tsx?reload=1#layout", import.meta.url);
+    const module: unknown = await import(url.href);
+
+    assert.ok(
+      typeof module === "object" &&
+        module !== null &&
+        "Layout" in module &&
+        typeof module.Layout === "function",
+    );
+  });
+
   await it("reports syntax errors with the file name", () => {
     assert.throws(
       () =>

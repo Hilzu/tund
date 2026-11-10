@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FormInput, FormSelect } from "./form.tsx";
 import { Layout } from "./layout.tsx";
+import { LoginPage } from "./login.tsx";
 
 await describe("form views", async () => {
   await it("escapes input values and omits error attributes when valid", async () => {
@@ -37,6 +38,28 @@ await describe("form views", async () => {
     assert.match(
       html,
       /<small id="hours-error">Vähintään 0.1 tuntia. Liian suuri.<\/small>/,
+    );
+  });
+
+  await it("only marks login fields invalid when there are errors to show", async () => {
+    const html = String(
+      await LoginPage({
+        fieldErrors: {
+          username: { errors: [] },
+          password: { errors: ["Salasana vaaditaan"] },
+        },
+      }),
+    );
+
+    assert.match(html, /<input[^>]*id="username"(?![^>]*aria-invalid)[^>]*>/);
+    assert.doesNotMatch(html, /id="username-error"/);
+    assert.match(
+      html,
+      /id="password"[^>]*aria-invalid="true" aria-describedby="password-error"/,
+    );
+    assert.match(
+      html,
+      /<small id="password-error">Salasana vaaditaan.<\/small>/,
     );
   });
 

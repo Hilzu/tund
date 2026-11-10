@@ -3,11 +3,10 @@
  *
  * Node.js strips TypeScript types natively but cannot transform JSX, so this
  * hook transforms `.tsx` sources in memory when they are first imported. It
- * must be registered before any `.tsx` module is loaded: import it first and
- * load the rest of the application with a dynamic `import()`, or pass it to
- * Node.js with `--import`.
+ * must be registered before any `.tsx` module is loaded, which is why the
+ * application starts from `src/index.ts` and the tests load it with
+ * `--import`.
  */
-import { readFileSync } from "node:fs";
 import { registerHooks, setSourceMapsSupport } from "node:module";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "oxc-transform";
@@ -35,8 +34,14 @@ export const transformTsx = (filename: string, source: string): string => {
       `Failed to transform ${filename}:\n${messages.join("\n")}`,
     );
   }
+  if (!result.map) return result.code;
   const sourceMap = Buffer.from(JSON.stringify(result.map)).toString("base64");
   return `${result.code}\n//# sourceMappingURL=data:application/json;base64,${sourceMap}\n`;
+};
+
+const isTsxFileUrl = (url: string): boolean => {
+  const { protocol, pathname } = new URL(url);
+  return protocol === "file:" && pathname.endsWith(".tsx");
 };
 
 // Report `.tsx` line numbers in stack traces without a command-line flag.
@@ -44,13 +49,18 @@ setSourceMapsSupport(true);
 
 registerHooks({
   load(url, context, nextLoad) {
-    if (!url.startsWith("file:") || !url.endsWith(".tsx")) {
-      return nextLoad(url, context);
+    if (!isTsxFileUrl(url)) return nextLoad(url, context);
+    // Read the source through the rest of the hook chain as an ES module, so
+    // Node.js does not reject the unknown `.tsx` extension.
+    const { source } = nextLoad(url, { ...context, format: "module" });
+    if (source === undefined) {
+      throw new Error(`No source loaded for ${url}`);
     }
-    const filename = fileURLToPath(url);
+    const text =
+      typeof source === "string" ? source : new TextDecoder().decode(source);
     return {
       format: "module",
-      source: transformTsx(filename, readFileSync(filename, "utf8")),
+      source: transformTsx(fileURLToPath(url), text),
       shortCircuit: true,
     };
   },

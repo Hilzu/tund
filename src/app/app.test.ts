@@ -253,6 +253,8 @@ await describe("web application", async () => {
   });
 
   await it("re-renders submitted values with field errors", async () => {
+    // Sorts before PROJECT, so it would be shown if the selection were lost.
+    insertTestCode({ codeID: 11, codeText: "ADMIN", label: "Admin" });
     const cookie = await login();
     const response = await postForm(
       "/time-entry?month=2026-08",
@@ -275,7 +277,9 @@ await describe("web application", async () => {
       body,
       /<small id="hours-error">Vähintään 0.1 tuntia.<\/small>/,
     );
-    assert.match(body, /<script type="module" src="\/static\/time-entry.js">/);
+    assert.match(body, /<option value="11">Admin<\/option>/);
+    assert.match(body, /<option value="10" selected="">Project work<\/option>/);
+    assert.match(body, /<script type="module" src="\/static\/time-entry\.js">/);
   });
 
   await it("does not delete another user's entry", async () => {
