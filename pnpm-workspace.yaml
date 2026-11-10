@@ -3,3 +3,9 @@ minimumReleaseAge: 1440
 trustPolicy: no-downgrade
 allowBuilds:
   unrs-resolver: true
+
+overrides:
+  # exceljs reaches traverse through unzipper > binary > chainsaw. traverse
+  # 0.3.10 adds about 90 polyfill packages that Node.js does not need, so keep
+  # the dependency-free 0.3.9.
+  "traverse@<0.4.0": 0.3.9

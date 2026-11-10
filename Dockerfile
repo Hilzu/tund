@@ -1,9 +1,9 @@
-ARG NODE_VERSION=26.8.1
+ARG NODE_VERSION=26.13.0
 
 FROM node:${NODE_VERSION}-trixie AS deps
 ENV NODE_ENV=production
 WORKDIR /opt/deps
-RUN npm install -g pnpm@11.24.0
+RUN npm install -g pnpm@12.18.0
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod && mkdir -p node_modules
 
