@@ -1,60 +1,44 @@
-import { PassThrough, Readable } from "node:stream";
-import ExcelJS from "exceljs";
+import writeExcelFile, { type SheetData } from "write-excel-file/node";
 import { logger } from "../logger.ts";
 import { getTimeEntriesForExport } from "../db/time-entry.ts";
 import { formatDateShort } from "./format.ts";
 import { isoDateStringToDate } from "./date.ts";
-
-// eslint-disable-next-line import-x/no-named-as-default-member
-const { WorkbookWriter } = ExcelJS.stream.xlsx;
-
-interface CreateExportParams extends ExcelExportParams {
-  workbook: ExcelJS.stream.xlsx.WorkbookWriter;
-}
-
-const createExport = (params: CreateExportParams) => () => {
-  const { workbook, month, userID } = params;
-  const ws = workbook.addWorksheet("Tunnit");
-  ws.columns = [
-    { header: "Päivämäärä", key: "date", width: 15 },
-    { header: "Tunnit", key: "hours", width: 10 },
-    { header: "Tuntikoodi", key: "projectCode", width: 20 },
-    { header: "Kuvaus", key: "description", width: 50 },
-  ];
-  const headerRow = ws.getRow(1);
-  headerRow.font = { bold: true };
-  headerRow.commit();
-
-  const rowIterator = getTimeEntriesForExport(userID, month);
-  for (const entry of rowIterator) {
-    const hours = entry.minutes / 60;
-    ws.addRow({
-      date: formatDateShort(isoDateStringToDate(entry.entryDate)),
-      hours: hours,
-      projectCode: entry.codeText,
-      description: entry.description,
-    }).commit();
-  }
-
-  ws.commit();
-  workbook
-    .commit()
-    .then(() => {
-      logger.info("Excel export completed.");
-    })
-    .catch((err: unknown) => {
-      logger.error("Error during Excel export:", err);
-    });
-};
 
 interface ExcelExportParams {
   userID: number;
   month: string;
 }
 
-export const excelExport = (params: ExcelExportParams): ReadableStream => {
-  const excelStream = new PassThrough();
-  const workbook = new WorkbookWriter({ stream: excelStream });
-  queueMicrotask(createExport({ ...params, workbook }));
-  return Readable.toWeb(excelStream);
+const columns = [
+  { header: "Päivämäärä", width: 15 },
+  { header: "Tunnit", width: 10 },
+  { header: "Tuntikoodi", width: 20 },
+  { header: "Kuvaus", width: 50 },
+];
+
+export const excelExport = async (
+  params: ExcelExportParams,
+): Promise<Uint8Array<ArrayBuffer>> => {
+  const { userID, month } = params;
+  const sheetData: SheetData = [
+    columns.map(({ header }) => ({ value: header, fontWeight: "bold" })),
+  ];
+  for (const entry of getTimeEntriesForExport(userID, month)) {
+    sheetData.push([
+      formatDateShort(isoDateStringToDate(entry.entryDate)),
+      entry.minutes / 60,
+      entry.codeText,
+      entry.description,
+    ]);
+  }
+
+  const file = await writeExcelFile(sheetData, {
+    sheet: "Tunnit",
+    columns: columns.map(({ width }) => ({ width })),
+  }).toBuffer();
+  logger.info("Excel export completed.");
+  // A Buffer is a Uint8Array, but its type allows a SharedArrayBuffer behind
+  // it, and Hono only accepts bodies backed by an ArrayBuffer. Copying the few
+  // kilobytes satisfies the type without an assertion.
+  return new Uint8Array(file);
 };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { before, beforeEach, describe, it } from "node:test";
-import ExcelJS from "exceljs";
+import readExcelFile from "read-excel-file/node";
 import { app } from "../app.ts";
 import { getTimeEntries } from "../db/time-entry.ts";
 import { hashPassword } from "../service/password.ts";
@@ -15,9 +15,6 @@ import {
 const testOrigin = "http://localhost";
 const password = "correct horse battery staple";
 const passwordHash = hashPassword(password, Buffer.alloc(18, 1));
-
-// eslint-disable-next-line import-x/no-named-as-default-member
-const { Workbook } = ExcelJS;
 
 const postForm = async (
   path: string,
@@ -354,23 +351,19 @@ await describe("web application", async () => {
       'attachment; filename="tunnit-2026-08.xlsx"',
     );
 
-    const workbook = new Workbook();
-    await workbook.xlsx.load(await response.arrayBuffer());
-    const worksheet = workbook.getWorksheet("Tunnit");
-    assert.ok(worksheet);
-    assert.equal(worksheet.rowCount, 3);
-    assert.equal(worksheet.getCell("A1").value, "Päivämäärä");
-    assert.equal(worksheet.getCell("B1").value, "Tunnit");
-    assert.equal(worksheet.getCell("C1").value, "Tuntikoodi");
-    assert.equal(worksheet.getCell("D1").value, "Kuvaus");
-    assert.equal(worksheet.getCell("A2").value, "03.08.2026");
-    assert.equal(worksheet.getCell("B2").value, 1);
-    assert.equal(worksheet.getCell("C2").value, "PROJECT");
-    assert.equal(worksheet.getCell("D2").value, null);
-    assert.equal(worksheet.getCell("A3").value, "31.08.2026");
-    assert.equal(worksheet.getCell("B3").value, 1.5);
-    assert.equal(worksheet.getCell("C3").value, "PROJECT");
-    assert.equal(worksheet.getCell("D3").value, "Sprint review");
+    const sheets = await readExcelFile(
+      Buffer.from(await response.arrayBuffer()),
+    );
+    assert.deepEqual(sheets, [
+      {
+        sheet: "Tunnit",
+        data: [
+          ["Päivämäärä", "Tunnit", "Tuntikoodi", "Kuvaus"],
+          ["03.08.2026", 1, "PROJECT", null],
+          ["31.08.2026", 1.5, "PROJECT", "Sprint review"],
+        ],
+      },
+    ]);
   });
 
   await it("requires a month for exports", async () => {
