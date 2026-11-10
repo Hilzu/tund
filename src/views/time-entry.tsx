@@ -94,7 +94,7 @@ export const TimeEntryPage = ({
           <FormSelect {...fields.code} />
           <FormInput {...fields.hours} />
           <FormInput {...fields.description} />
-          <div>
+          <div class="new-time-entry-submit">
             <button type="submit" name="_action" value="create">
               Lisää
             </button>
