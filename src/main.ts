@@ -1,10 +1,10 @@
+import "./tsx-loader.ts";
 import { constants } from "node:os";
 import exitHook, { asyncExitHook } from "exit-hook";
 import * as z from "zod";
 import { fi } from "zod/locales";
 import { serve } from "@hono/node-server";
 import packageJson from "../package.json" with { type: "json" };
-import { app } from "./app.ts";
 import { port } from "./config.ts";
 import { logger } from "./logger.ts";
 import { sql } from "./db/db.ts";
@@ -12,6 +12,10 @@ import { sql } from "./db/db.ts";
 logger.info(`Starting ${packageJson.name} v${packageJson.version}...`);
 
 z.config(fi());
+
+// Imported dynamically so that the `.tsx` loader is registered before the
+// application's views are loaded.
+const { app } = await import("./app.ts");
 
 const version = sql.get`SELECT sqlite_version() AS version`;
 logger.info("Connected to SQLite", { version: version?.version });

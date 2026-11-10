@@ -1,7 +1,10 @@
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import type { BodyData } from "hono/utils/body";
-import { renderView } from "../view-engine.ts";
+import {
+  TimeEntryPage,
+  type TimeEntryPageProps,
+} from "../views/time-entry.tsx";
 import type { HonoVariables } from "../app.ts";
 import {
   deleteUserTimeEntryByID,
@@ -26,6 +29,9 @@ import {
 export const timeEntryApp = new Hono<{ Variables: HonoVariables }>();
 
 type FieldErrors = Record<string, { errors: string[] } | undefined> | undefined;
+
+const formValue = (value: string | File | undefined): string | undefined =>
+  typeof value === "string" ? value : undefined;
 
 const QueryParams = z
   .object({
@@ -96,7 +102,7 @@ const timeEntryData = (
   fieldValues?: BodyData,
   errors?: string[],
   fieldErrors?: FieldErrors,
-) => {
+): TimeEntryPageProps => {
   const user = c.get("user");
   const { month } = QueryParams.parse(c.req.query());
   const timeEntries = getTimeEntries({ userID: user.userID, month });
@@ -129,16 +135,14 @@ const timeEntryData = (
     errors,
     hoursByCode,
     totalHours: formatHours(totalHours),
-    calendar: {
-      items: calendarItems,
-    },
+    calendarItems,
     fields: {
       entryDate: {
         id: "entry-date",
         type: "date",
         name: "entryDate",
         label: "Päivämäärä",
-        value: fieldValues?.entryDate ?? today,
+        value: formValue(fieldValues?.entryDate) ?? today,
         errors: fieldErrors?.entryDate?.errors,
       },
       repeatUntil: {
@@ -146,7 +150,7 @@ const timeEntryData = (
         type: "date",
         name: "repeatUntil",
         label: "Toista asti (arkipäivät)",
-        value: fieldValues?.repeatUntil ?? "",
+        value: formValue(fieldValues?.repeatUntil) ?? "",
         errors: fieldErrors?.repeatUntil?.errors,
       },
       code: {
@@ -154,10 +158,9 @@ const timeEntryData = (
         name: "codeID",
         label: "Tuntikoodi",
         options: codes.map((code) => ({
-          value: code.codeID,
+          value: String(code.codeID),
           label: code.label,
         })),
-        value: fieldValues?.codeID ?? "",
         errors: fieldErrors?.codeID?.errors,
       },
       hours: {
@@ -167,7 +170,7 @@ const timeEntryData = (
         step: "0.1",
         label: "Tunnit",
         placeholder: "Tunnit",
-        value: fieldValues?.hours ?? "",
+        value: formValue(fieldValues?.hours) ?? "",
         errors: fieldErrors?.hours?.errors,
       },
       description: {
@@ -176,7 +179,7 @@ const timeEntryData = (
         type: "text",
         label: "Kuvaus",
         placeholder: "Kuvaus (valinnainen)",
-        value: fieldValues?.description ?? "",
+        value: formValue(fieldValues?.description) ?? "",
         errors: fieldErrors?.description?.errors,
       },
       month: {
@@ -193,7 +196,7 @@ const timeEntryData = (
 };
 
 timeEntryApp.get("/", userRequired, (c) => {
-  return renderView(c, "time-entry", timeEntryData(c));
+  return c.html(TimeEntryPage(timeEntryData(c)));
 });
 
 const CreateTimeEntry = z
@@ -321,9 +324,5 @@ timeEntryApp.post("/", userRequired, async (c) => {
     return c.redirect(`/time-entry?${searchParams.toString()}`);
   }
 
-  return renderView(
-    c,
-    "time-entry",
-    timeEntryData(c, body, errors, fieldErrors),
-  );
+  return c.html(TimeEntryPage(timeEntryData(c, body, errors, fieldErrors)));
 });
