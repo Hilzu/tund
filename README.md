@@ -1,20 +1,143 @@
 # tund
 
-This project was bootstrapped with [create-ts-node](https://www.npmjs.com/package/create-ts-node).
+A small, self-hosted web application for tracking working hours. You log hours
+against hour codes on a monthly calendar and export a month to Excel.
 
-## Available scripts
+- Log hours per day against an hour code, with an optional description
+- Repeat an entry on every weekday until a chosen date
+- See a monthly calendar and a per-code summary of hours
+- Export a month's entries as an Excel file
+- Several users, each with their own entries
+
+The user interface is in Finnish.
+
+tund is server-rendered with [Hono](https://hono.dev/) and stores its data in
+SQLite through Node.js's built-in `node:sqlite`. There is no build step.
+
+## Running with Docker Compose
+
+[`compose.yaml`](compose.yaml) runs two containers that share a data volume:
+
+- `web` serves the application on `127.0.0.1:8863`.
+- `scheduler` runs a daily job that deletes old sessions, optimizes the
+  database and writes a compressed backup to `HOST_BACKUP_DIR` (`./backups` by
+  default).
+
+1. Create a `.env` file next to `compose.yaml`:
+
+   ```sh
+   # The public URL users open in their browser
+   ORIGIN=https://tund.example.com
+   # A random secret that signs session cookies
+   COOKIE_SECRET=<output of: openssl rand -base64 32>
+   # Optional: where the scheduler writes backups on the host
+   HOST_BACKUP_DIR=./backups
+   ```
+
+2. Start the containers:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+3. Put a reverse proxy that terminates TLS in front of port 8863. Session
+   cookies are marked `Secure` when `ORIGIN` uses `https:`.
+
+4. Create a user and the hour codes (see below), running the commands inside
+   the `web` container:
+
+   ```sh
+   docker compose exec web node src/cli/create-user.ts --username alice --password 'change-me'
+   ```
+
+## Local development
+
+Requirements: Node.js 26.13 or newer and pnpm 12. The exact versions are in
+[`.tool-versions`](.tool-versions).
 
 ```sh
-# Run project in dev mode with automatic restarts on changes
+pnpm install
+cp example.env .env
+# Set COOKIE_SECRET in .env, for example to the output of: openssl rand -base64 32
 pnpm dev
-# Run tests, linter, type checker and check code formatting
-pnpm test
-# Run browser tests (install Chromium first with `pnpm exec playwright install chromium`)
-pnpm test-e2e
-# Format code using prettier
-pnpm format
-# Run project in production mode
-pnpm start
-# Automatically fix linting and formatting issues
-pnpm fix
 ```
+
+The application is then at <http://localhost:8863>. The database is created at
+`resources/database/db.sqlite` and migrated on startup.
+
+## Users and hour codes
+
+There is no admin interface yet. Users are created with a command-line script,
+and customers and hour codes are added with SQL. The application creates and
+migrates the database when it starts, so start it once before running these
+commands.
+
+Create a user. `--start-date` (`YYYY-MM-DD`) is the first month the user can
+select and defaults to today:
+
+```sh
+pnpm cli:create-user --username alice --password 'change-me' --start-date 2026-01-01
+```
+
+Add a customer and its hour codes. Every hour code belongs to a customer and is
+shown to all users. `created_by` is the `user_id` of an existing user:
+
+```sh
+pnpm cli:run-sql --command "INSERT INTO customer (created_by, name) VALUES (1, 'Example customer') RETURNING customer_id"
+pnpm cli:run-sql --command "INSERT INTO code (created_by, customer_id, code_text, label) VALUES (1, 1, 'DEV', 'Development') RETURNING code_id"
+```
+
+`cli:run-sql --file <path>` runs the statements in a SQL file instead. In the
+Docker containers, run the scripts with `node src/cli/run-sql.ts` instead of
+`pnpm`.
+
+## Configuration
+
+Settings are read from environment variables.
+
+| Variable           | Required | Default                          | Description                                              |
+| ------------------ | -------- | -------------------------------- | -------------------------------------------------------- |
+| `NODE_ENV`         | yes      |                                  | `development`, `production` or `test`                    |
+| `PORT`             | yes      |                                  | Port the HTTP server listens on                          |
+| `ORIGIN`           | yes      |                                  | Public URL of the application, used for cookies and CSRF |
+| `COOKIE_SECRET`    | yes      |                                  | Base64-encoded secret used to sign session cookies       |
+| `APP_ENV`          | no       | `development`                    | `local`, `development` or `production`                   |
+| `DATABASE_FILE`    | no       | `./resources/database/db.sqlite` | Path to the SQLite database                              |
+| `BACKUP_DIRECTORY` | no       | `./backups`                      | Where the daily cleanup writes database backups          |
+| `LOG_TIMESTAMP`    | no       | `true`                           | Whether log lines include a timestamp                    |
+
+The Docker image sets `NODE_ENV`, `PORT` and `DATABASE_FILE`.
+
+## Scripts
+
+```sh
+# Run the development server and the TypeScript watcher
+pnpm dev
+# Run tests, type checks, linting and formatting checks
+pnpm test
+# Run only the Node.js test suite
+pnpm test-node
+# Run the browser tests (install Chromium first with `pnpm exec playwright install chromium`)
+pnpm test-e2e
+# Fix formatting and lint problems
+pnpm fix
+# Run in production mode
+pnpm start
+```
+
+Conventions for contributors and coding agents are in [`AGENTS.md`](AGENTS.md).
+
+## License
+
+Copyright (C) 2026 Santeri Hiltunen
+
+tund is free software: you can redistribute it and/or modify it under the terms
+of the GNU Affero General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See [`LICENSE`](LICENSE) for the full text.
+
+If you run a modified version of tund as a network service, the AGPL requires
+you to offer its source code to the users of that service. Every page links to
+the source in its footer, so change `sourceCodeURL` in
+[`src/views/layout.tsx`](src/views/layout.tsx) to point at your version's
+source.
