@@ -34,6 +34,21 @@ const postForm = async (
   });
 };
 
+// A response can clear the old Domain cookie next to setting the session
+// cookie, so the Set-Cookie headers are read one by one.
+const getSessionSetCookie = (response: Response): string => {
+  const setCookie = response.headers
+    .getSetCookie()
+    .find((header) => /^tund_sid=[^;]/.test(header));
+  assert.ok(setCookie);
+  return setCookie;
+};
+
+const getClearedSessionCookies = (response: Response): string[] =>
+  response.headers
+    .getSetCookie()
+    .filter((header) => header.startsWith("tund_sid=;"));
+
 const login = async (
   username = "alice",
   loginPassword = password,
@@ -44,9 +59,7 @@ const login = async (
   });
   assert.equal(response.status, 302);
   assert.equal(response.headers.get("location"), "/");
-  const setCookie = response.headers.get("set-cookie");
-  assert.ok(setCookie);
-  const cookie = setCookie.split(";", 1)[0];
+  const cookie = getSessionSetCookie(response).split(";", 1)[0];
   assert.ok(cookie);
   return cookie;
 };
@@ -111,12 +124,15 @@ await describe("web application", async () => {
       username: "alice",
       password,
     });
-    const setCookie = loginResponse.headers.get("set-cookie");
-    assert.ok(setCookie);
-    assert.match(setCookie, /tund_sid=/);
+    const setCookie = getSessionSetCookie(loginResponse);
     assert.match(setCookie, /HttpOnly/);
     assert.match(setCookie, /Max-Age=604800/);
     assert.match(setCookie, /SameSite=Lax/);
+    // Without Domain the cookie is host-only and not sent to subdomains.
+    assert.doesNotMatch(setCookie, /Domain=/);
+    assert.match(setCookie, /Path=\//);
+    // The test origin is http, where browsers reject Secure cookies.
+    assert.doesNotMatch(setCookie, /Secure/);
     const cookie = setCookie.split(";", 1)[0];
     assert.ok(cookie);
     const response = await app.request("/time-entry?month=2026-08", {
@@ -129,17 +145,53 @@ await describe("web application", async () => {
 
   await it("logs out and invalidates the server-side session", async () => {
     const cookie = await login();
-    const logoutResponse = await app.request("/logout", {
-      headers: { cookie },
-    });
+    const logoutResponse = await postForm("/logout", {}, cookie);
     assert.equal(logoutResponse.status, 302);
     assert.equal(logoutResponse.headers.get("location"), "/");
+    // Browsers only clear a cookie when Domain and Path match the cookie that
+    // was set, so both the host-only cookie and the old Domain cookie are
+    // cleared.
+    const cleared = getClearedSessionCookies(logoutResponse);
+    assert.equal(cleared.length, 2);
+    for (const setCookie of cleared) {
+      assert.match(setCookie, /Max-Age=0/);
+      assert.match(setCookie, /Path=\//);
+    }
+    assert.ok(cleared.some((header) => !header.includes("Domain=")));
+    assert.ok(cleared.some((header) => header.includes("Domain=localhost")));
 
     const protectedResponse = await app.request("/time-entry", {
       headers: { cookie },
     });
     assert.equal(protectedResponse.status, 302);
     assert.equal(protectedResponse.headers.get("location"), "/login");
+  });
+
+  await it("does not log out on GET or from another origin", async () => {
+    const cookie = await login();
+    const getResponse = await app.request("/logout", { headers: { cookie } });
+    assert.equal(getResponse.status, 404);
+
+    const crossOriginResponse = await postForm(
+      "/logout",
+      {},
+      cookie,
+      "https://attacker.example",
+    );
+    assert.equal(crossOriginResponse.status, 403);
+
+    const protectedResponse = await app.request("/time-entry", {
+      headers: { cookie },
+    });
+    assert.equal(protectedResponse.status, 200);
+  });
+
+  await it("clears the old Domain cookie when logging in", async () => {
+    const response = await postForm("/login", { username: "alice", password });
+    const cleared = getClearedSessionCookies(response);
+    assert.equal(cleared.length, 1);
+    assert.match(cleared[0] ?? "", /Domain=localhost/);
+    assert.match(cleared[0] ?? "", /Max-Age=0/);
   });
 
   await it("rejects form submissions from another origin", async () => {
@@ -372,5 +424,21 @@ await describe("web application", async () => {
     const response = await app.request("/export", { headers: { cookie } });
     assert.equal(response.status, 400);
     assert.equal(await response.text(), "Month query parameter is required");
+  });
+
+  await it("rejects export months that are not YYYY-MM", async () => {
+    const cookie = await login();
+    for (const month of ["2026-13", "2026-8", '2026-08"x', "../2026-08"]) {
+      const response = await app.request(
+        `/export?${new URLSearchParams({ month }).toString()}`,
+        { headers: { cookie } },
+      );
+      assert.equal(response.status, 400, month);
+      assert.equal(response.headers.get("content-disposition"), null);
+      assert.equal(
+        await response.text(),
+        "Month query parameter must be in YYYY-MM format",
+      );
+    }
   });
 });

@@ -12,8 +12,11 @@ export const HomePage = ({ user }: HomePageProps) => (
         <>
           <p>Tervetuloa takaisin, {user.username}!</p>
           <a href="/time-entry">Näytä tuntikirjaukset</a>
-          <br />
-          <a href="/logout">Kirjaudu ulos</a>
+          <form method="post" action="/logout">
+            <button type="submit" class="secondary outline width-auto">
+              Kirjaudu ulos
+            </button>
+          </form>
         </>
       : <>
           <p>Ole hyvä ja kirjaudu sisään jatkaaksesi tuntikirjauksia.</p>

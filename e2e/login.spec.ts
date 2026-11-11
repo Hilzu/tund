@@ -14,7 +14,7 @@ test("redirects to the login page and logs in and out", async ({
   ).toBeVisible();
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Kirjaudu ulos" }).click();
+  await page.getByRole("button", { name: "Kirjaudu ulos" }).click();
   await expect(
     page.getByRole("link", { name: "Kirjaudu sisään" }),
   ).toBeVisible();

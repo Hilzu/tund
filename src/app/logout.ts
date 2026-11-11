@@ -6,7 +6,9 @@ import {
 
 export const logoutApp = new Hono<{ Variables: SessionVariables }>();
 
-logoutApp.get("/", (c) => {
+// Logout changes state, so it is a POST that the CSRF middleware checks. A GET
+// would let any site log users out with a link or an image.
+logoutApp.post("/", (c) => {
   destroySession(c, c.get("sessionID"));
   return c.redirect("/");
 });
