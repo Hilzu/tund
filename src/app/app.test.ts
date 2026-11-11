@@ -174,6 +174,7 @@ await describe("web application", async () => {
       codeID: 10,
       entryDate: "2026-09-01",
       minutes: 30,
+      description: validTimeEntry.description,
     });
     const cookie = await login();
     const response = await postForm(

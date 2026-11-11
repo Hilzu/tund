@@ -47,6 +47,7 @@ Place new code in the layer that already owns the relevant behavior. Follow adja
 - Keep route handlers small; move reusable domain logic into `src/service/` and persistence into `src/db/`.
 - Use parameterized SQLite queries. Never interpolate untrusted input into SQL strings.
 - Use SQLite syntax and preserve foreign-key and transaction behavior.
+- Change the schema only by adding the next numbered file to `src/db/migrations/` (for example `0003_add_project.sql`); never edit a migration that has been deployed. Migrations run in order at startup, each in its own transaction with foreign keys off, and the applied number is kept in `PRAGMA user_version`. Rebuild tables when constraints change, following SQLite's table rebuild procedure.
 - Keep view components presentational: prepare data in routes and services, and pass it to views as typed props. Reuse existing components such as `FormInput` and `FormSelect`.
 - Use JSX only in `.tsx` files under `src/views/`. Routes call page components as functions, for example `c.html(LoginPage(props))`.
 - Keep client-side scripts in `public/static/` rather than inline in views.

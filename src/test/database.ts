@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { databaseFile, nodeEnv } from "../config.ts";
 import { exec, sql } from "../db/db.ts";
+import { migrate } from "../db/migrate.ts";
 
 export const initializeTestDatabase = async (): Promise<void> => {
   assert.equal(nodeEnv, "test", "Test database helpers require NODE_ENV=test");
@@ -10,11 +10,7 @@ export const initializeTestDatabase = async (): Promise<void> => {
     ":memory:",
     "Tests must use an isolated in-memory database",
   );
-  const schema = await readFile(
-    new URL("../db/schema.sql", import.meta.url),
-    "utf8",
-  );
-  exec(schema);
+  await migrate();
 };
 
 export const resetTestDatabase = (): void => {
@@ -91,7 +87,7 @@ export const insertTestTimeEntry = ({
   sql.run`
     INSERT INTO time_entry (
       time_entry_id,
-      created_by,
+      user_id,
       code_id,
       entry_date,
       minutes,
