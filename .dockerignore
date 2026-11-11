@@ -6,3 +6,6 @@
 **/dist
 **/node_modules
 **/test
+**/.claude
+backups
+resources/database
