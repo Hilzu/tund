@@ -44,3 +44,20 @@ jobs:
 
       - name: Run tests, type checks, linting and formatting checks
         run: pnpm test
+
+      # The runner image ships Google Chrome, so the libraries Chromium needs
+      # are already installed; `--with-deps` mostly added fonts through a slow
+      # apt install. Browser tests only need the headless shell.
+      - name: Install Playwright Chromium headless shell
+        run: pnpm exec playwright install --only-shell chromium
+
+      - name: Run browser tests
+        run: pnpm test-e2e
+
+      - name: Upload Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

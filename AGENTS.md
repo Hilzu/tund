@@ -10,7 +10,7 @@
 - HTTP framework: Hono
 - Database: SQLite through `node:sqlite`
 - Views: Hono JSX (`.tsx`), transformed at load time by `src/tsx-loader.ts` using `oxc-transform`; there is no build step. The app starts from `src/index.ts` (package `main`), which registers the loader before loading `src/main.ts`
-- Tests: `node:test`
+- Tests: `node:test`; browser tests with Playwright
 
 ## Repository structure
 
@@ -21,6 +21,7 @@
 - `src/cli/`: command-line entry points
 - `src/views/`: Hono JSX page and partial components
 - `public/`: static assets
+- `e2e/`: Playwright browser tests (`*.spec.ts`) and their fixtures
 
 Place new code in the layer that already owns the relevant behavior. Follow adjacent code before introducing a new abstraction.
 
@@ -28,6 +29,8 @@ Place new code in the layer that already owns the relevant behavior. Follow adja
 
 - `pnpm test`: Run tests, type checking, linting, and formatting checks.
 - `pnpm test-node`: Run the Node.js test suite.
+- `pnpm test-e2e`: Run the Playwright browser tests. Needs Chromium from `pnpm exec playwright install chromium`.
+- `pnpm e2e-server`: Start the browser-test server on `http://localhost:8864` with a fresh seeded database.
 - `pnpm test:types`: Run TypeScript checks.
 - `pnpm test:lint`: Run ESLint.
 - `pnpm test:format`: Check formatting.
@@ -54,13 +57,21 @@ Place new code in the layer that already owns the relevant behavior. Follow adja
 - Validate untrusted input at the application boundary.
 - Add or update `node:test` coverage for behavior changes and bug fixes.
 
+## Browser testing
+
+- Playwright starts `pnpm e2e-server`, which runs the app with `src/test/e2e.env` on a fresh `resources/database/e2e.sqlite` seeded from `src/test/e2e-data.ts`. Locally it reuses a server that is already running on that port.
+- Import `test` and `expect` from `e2e/fixtures.ts`. The `user` fixture creates a new user for each test, and `loggedInUser` also logs that user in, so tests stay isolated when run in parallel.
+- Add browser tests for behavior that needs a real browser: client scripts in `public/static/`, navigation, forms and downloads. Keep request and validation details in `node:test`.
+- Prefer role and label locators, which also check that the page is accessible.
+- To inspect or try the app in a browser, start `pnpm e2e-server` in the background and use `pnpm exec playwright-cli` (see the `playwright-cli` skill). Log in as `demo` with password `demo-password`. `.playwright/cli.config.json` makes the CLI use Playwright's Chromium.
+
 ## Workflow
 
 1. Read the relevant implementation, tests, and neighboring modules before editing.
 2. Make the smallest coherent change that satisfies the request.
 3. Preserve existing behavior unless the task explicitly changes it.
 4. Run focused checks while developing when practical.
-5. Run `pnpm test` before finishing.
+5. Run `pnpm test` before finishing, and `pnpm test-e2e` when the change affects views, routes or client scripts.
 6. If checks report fixable formatting or lint problems, run `pnpm fix`, review the resulting diff, and rerun `pnpm test`.
 
 Do not modify unrelated files or reformat unrelated code.

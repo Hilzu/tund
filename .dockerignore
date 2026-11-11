@@ -9,3 +9,9 @@
 **/.claude
 backups
 resources/database
+/.playwright
+/.playwright-cli
+/e2e
+/playwright-report
+/playwright.config.ts
+/test-results

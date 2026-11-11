@@ -117,6 +117,8 @@ pnpm dev
 pnpm test
 # Run only the Node.js test suite
 pnpm test-node
+# Run the browser tests (install Chromium first with `pnpm exec playwright install chromium`)
+pnpm test-e2e
 # Fix formatting and lint problems
 pnpm fix
 # Run in production mode
