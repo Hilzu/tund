@@ -8,4 +8,4 @@
 **/test
 **/.claude
 backups
-resources/database/db.sqlite*
+resources/database
