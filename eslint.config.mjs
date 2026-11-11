@@ -7,7 +7,13 @@ import { importX } from "eslint-plugin-import-x";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig(
-  globalIgnores(["**/dist/"]),
+  globalIgnores([
+    "**/dist/",
+    ".playwright-cli/",
+    "blob-report/",
+    "playwright-report/",
+    "test-results/",
+  ]),
 
   js.configs.recommended,
 
@@ -49,6 +55,9 @@ export default defineConfig(
       ],
       "import-x/order": "error",
       "n/file-extension-in-import": ["error", "always"],
+      // eslint-plugin-n cannot resolve the `.mjs` entry of @playwright/test
+      // from TypeScript files. TypeScript still checks the import.
+      "n/no-missing-import": ["error", { allowModules: ["@playwright/test"] }],
       "n/no-unsupported-features/node-builtins": [
         "error",
         {

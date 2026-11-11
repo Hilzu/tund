@@ -9,6 +9,8 @@ This project was bootstrapped with [create-ts-node](https://www.npmjs.com/packag
 pnpm dev
 # Run tests, linter, type checker and check code formatting
 pnpm test
+# Run browser tests (install Chromium first with `pnpm exec playwright install chromium`)
+pnpm test-e2e
 # Format code using prettier
 pnpm format
 # Run project in production mode

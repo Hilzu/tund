@@ -6,3 +6,10 @@
 **/dist
 **/node_modules
 **/test
+/.playwright
+/.playwright-cli
+/e2e
+/playwright-report
+/playwright.config.ts
+/resources/database/e2e.sqlite*
+/test-results

@@ -3,3 +3,6 @@ minimumReleaseAge: 1440
 trustPolicy: no-downgrade
 allowBuilds:
   unrs-resolver: true
+permissions:
+  "@playwright/cli":
+    skills: true
