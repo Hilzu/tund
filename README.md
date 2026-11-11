@@ -135,4 +135,7 @@ Foundation, either version 3 of the License, or (at your option) any later
 version. See [`LICENSE`](LICENSE) for the full text.
 
 If you run a modified version of tund as a network service, the AGPL requires
-you to offer its source code to the users of that service.
+you to offer its source code to the users of that service. Every page links to
+the source in its footer, so change `sourceCodeURL` in
+[`src/views/layout.tsx`](src/views/layout.tsx) to point at your version's
+source.

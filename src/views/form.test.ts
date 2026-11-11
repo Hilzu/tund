@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FormInput, FormSelect } from "./form.tsx";
-import { Layout } from "./layout.tsx";
+import { Layout, sourceCodeURL } from "./layout.tsx";
 import { LoginPage } from "./login.tsx";
 
 await describe("form views", async () => {
@@ -87,6 +87,17 @@ await describe("form views", async () => {
     const html = String(await Layout({}));
 
     assert.match(html, /^<!DOCTYPE html><html lang="fi">/);
+  });
+
+  await it("links to the source code in the layout footer", async () => {
+    const html = String(await Layout({}));
+
+    assert.match(
+      html,
+      new RegExp(
+        `<footer class="site-footer container-fluid"><small><a href="${sourceCodeURL}">Lähdekoodi</a> \\(AGPL-3\\.0\\)</small></footer></body>`,
+      ),
+    );
   });
 
   await it("escapes page-level errors in the layout", async () => {

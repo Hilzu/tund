@@ -10,6 +10,10 @@
   border: 0;
 }
 
+.site-footer {
+  color: var(--pico-muted-color);
+}
+
 .no-margin {
   margin: 0;
 }
