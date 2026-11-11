@@ -2,12 +2,23 @@ import { randomUUID } from "node:crypto";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import type { Context } from "hono";
+import type { CookieOptions } from "hono/utils/cookie";
 import { cookieSecret, origin } from "../config.ts";
 import { deleteSession, getSession, upsertSession } from "../db/session.ts";
 import { logger } from "../logger.ts";
 import { getUserByID, type User } from "../db/user.ts";
 
 const sessionCookieName = "tund_sid";
+
+// Deleting a cookie only works when Domain and Path match the cookie that was
+// set, so setting and deleting the session cookie share these attributes.
+export const getSessionCookieOptions = (origin: URL): CookieOptions => ({
+  httpOnly: true,
+  sameSite: "lax",
+  secure: origin.protocol === "https:",
+  domain: origin.hostname,
+  path: "/",
+});
 
 export interface SessionVariables {
   sessionID?: string;
@@ -27,7 +38,7 @@ export const sessionMiddleware = createMiddleware<{
       requestId: c.get("requestId"),
       sessionID,
     });
-    deleteCookie(c, sessionCookieName);
+    deleteCookie(c, sessionCookieName, getSessionCookieOptions(origin));
     return next();
   }
   c.set("sessionID", session.sessionID);
@@ -42,12 +53,8 @@ export const createSession = async (
   const sessionID = randomUUID();
   upsertSession({ sessionID, userID });
   await setSignedCookie(c, sessionCookieName, sessionID, cookieSecret, {
-    httpOnly: true,
+    ...getSessionCookieOptions(origin),
     maxAge: 60 * 60 * 24 * 7,
-    sameSite: "lax",
-    secure: origin.protocol === "https",
-    domain: origin.hostname,
-    path: "/",
   });
 };
 
@@ -55,7 +62,7 @@ export const destroySession = (
   c: Context,
   sessionID: string | undefined,
 ): void => {
-  deleteCookie(c, sessionCookieName);
+  deleteCookie(c, sessionCookieName, getSessionCookieOptions(origin));
   if (sessionID) deleteSession(sessionID);
 };
 

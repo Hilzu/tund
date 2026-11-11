@@ -117,6 +117,10 @@ await describe("web application", async () => {
     assert.match(setCookie, /HttpOnly/);
     assert.match(setCookie, /Max-Age=604800/);
     assert.match(setCookie, /SameSite=Lax/);
+    assert.match(setCookie, /Domain=localhost/);
+    assert.match(setCookie, /Path=\//);
+    // The test origin is http, where browsers reject Secure cookies.
+    assert.doesNotMatch(setCookie, /Secure/);
     const cookie = setCookie.split(";", 1)[0];
     assert.ok(cookie);
     const response = await app.request("/time-entry?month=2026-08", {
@@ -134,6 +138,13 @@ await describe("web application", async () => {
     });
     assert.equal(logoutResponse.status, 302);
     assert.equal(logoutResponse.headers.get("location"), "/");
+    // Browsers only clear the cookie when Domain and Path match the login cookie.
+    const setCookie = logoutResponse.headers.get("set-cookie");
+    assert.ok(setCookie);
+    assert.match(setCookie, /^tund_sid=;/);
+    assert.match(setCookie, /Max-Age=0/);
+    assert.match(setCookie, /Domain=localhost/);
+    assert.match(setCookie, /Path=\//);
 
     const protectedResponse = await app.request("/time-entry", {
       headers: { cookie },
