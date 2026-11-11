@@ -24,7 +24,72 @@ await describe("time-entry repository", async () => {
     insertTestCode({ codeID: 10, codeText: "PROJECT" });
   });
 
-  await it("adds minutes to an existing entry for the same user", () => {
+  await it("adds minutes to an existing entry with the same description", () => {
+    upsertTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-08-31",
+      minutes: 60,
+      description: "Planning",
+    });
+    upsertTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-08-31",
+      minutes: 30,
+      description: "  Planning ",
+    });
+    upsertTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-08-31",
+      minutes: 15,
+      description: undefined,
+    });
+    upsertTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-08-31",
+      minutes: 15,
+      description: " ",
+    });
+
+    assert.deepEqual(
+      getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => [
+        entry.description,
+        entry.minutes,
+      ]),
+      [
+        ["Planning", 90],
+        [null, 30],
+      ],
+    );
+  });
+
+  await it("keeps entries with different descriptions on separate rows", () => {
+    for (const description of ["Planning", "Code review"]) {
+      upsertTimeEntry({
+        userID: 1,
+        codeID: 10,
+        entryDate: "2026-08-31",
+        minutes: 60,
+        description,
+      });
+    }
+
+    assert.deepEqual(
+      getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => [
+        entry.description,
+        entry.minutes,
+      ]),
+      [
+        ["Planning", 60],
+        ["Code review", 60],
+      ],
+    );
+  });
+
+  await it("keeps different users' hours on the same code and day apart", () => {
     upsertTimeEntry({
       userID: 1,
       codeID: 10,
@@ -33,17 +98,37 @@ await describe("time-entry repository", async () => {
       description: undefined,
     });
     upsertTimeEntry({
-      userID: 1,
+      userID: 2,
       codeID: 10,
       entryDate: "2026-08-31",
-      minutes: 30,
-      description: "Planning",
+      minutes: 120,
+      description: undefined,
     });
+    insertTimeEntries([
+      {
+        userID: 2,
+        codeID: 10,
+        entryDate: "2026-09-01",
+        minutes: 30,
+        description: undefined,
+      },
+    ]);
+    insertTimeEntries([
+      {
+        userID: 1,
+        codeID: 10,
+        entryDate: "2026-09-01",
+        minutes: 45,
+        description: undefined,
+      },
+    ]);
 
-    const entries = getTimeEntries({ userID: 1, month: "2026-08" });
-    assert.equal(entries.length, 1);
-    assert.equal(entries[0]?.minutes, 90);
-    assert.equal(entries[0].description, "Planning");
+    const minutesFor = (userID: number, month: string) =>
+      getTimeEntries({ userID, month }).map((entry) => entry.minutes);
+    assert.deepEqual(minutesFor(1, "2026-08"), [60]);
+    assert.deepEqual(minutesFor(2, "2026-08"), [120]);
+    assert.deepEqual(minutesFor(1, "2026-09"), [45]);
+    assert.deepEqual(minutesFor(2, "2026-09"), [30]);
   });
 
   await it("filters entries by user", () => {
@@ -107,6 +192,37 @@ await describe("time-entry repository", async () => {
     );
   });
 
+  await it("adds a repeated entry beside one with a different description", () => {
+    insertTestTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-08-31",
+      minutes: 45,
+      description: "Planning",
+    });
+
+    insertTimeEntries([
+      {
+        userID: 1,
+        codeID: 10,
+        entryDate: "2026-08-31",
+        minutes: 60,
+        description: "Code review",
+      },
+    ]);
+
+    assert.deepEqual(
+      getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => [
+        entry.description,
+        entry.minutes,
+      ]),
+      [
+        ["Planning", 45],
+        ["Code review", 60],
+      ],
+    );
+  });
+
   await it("rolls back a repeated insert when any entry is invalid", () => {
     assert.throws(() => {
       insertTimeEntries([
@@ -164,6 +280,12 @@ await describe("time-entry repository", async () => {
       codeID: 10,
       entryDate: "2026-08-31",
       minutes: 90,
+    });
+    insertTestTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-09-01",
+      minutes: 120,
     });
 
     const entries = getTimeEntries({ userID: 1, month: "2026-08" });

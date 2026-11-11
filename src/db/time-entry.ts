@@ -26,9 +26,10 @@ export const getTimeEntries = ({ userID, month }: GetTimeEntriesParams) => {
     FROM time_entry te
     JOIN code c ON te.code_id = c.code_id
     WHERE
-      te.created_by = ${userID}
-      AND te.entry_date LIKE ${month} || '%'
-    ORDER BY te.entry_date DESC, c.code_id
+      te.user_id = ${userID}
+      AND te.entry_date >= ${month} || '-01'
+      AND te.entry_date < date(${month} || '-01', '+1 month')
+    ORDER BY te.entry_date DESC, c.code_id, te.time_entry_id
   ` as unknown as TimeEntry[];
 };
 
@@ -40,9 +41,15 @@ interface CreateTimeEntryParams {
   description: string | undefined;
 }
 
-const nonBlankString = (str: string | undefined): string | null =>
-  str && str.trim() !== "" ? str : null;
+// Descriptions are trimmed so that entries differing only by surrounding
+// whitespace count as the same entry.
+const nonBlankString = (str: string | undefined): string | null => {
+  const trimmed = str?.trim();
+  return trimmed === undefined || trimmed === "" ? null : trimmed;
+};
 
+// Adds the minutes to the user's existing entry for the same day, code and
+// description, or creates a new entry.
 export const upsertTimeEntry = ({
   userID,
   codeID,
@@ -51,7 +58,7 @@ export const upsertTimeEntry = ({
   description,
 }: CreateTimeEntryParams) => {
   sql.run`
-    INSERT INTO time_entry (entry_date, code_id, minutes, description, created_by)
+    INSERT INTO time_entry (entry_date, code_id, minutes, description, user_id)
     VALUES (
       ${entryDate},
       ${codeID},
@@ -59,9 +66,8 @@ export const upsertTimeEntry = ({
       ${nonBlankString(description)},
       ${userID}
     )
-    ON CONFLICT (entry_date, code_id) DO UPDATE SET
-      minutes = EXCLUDED.minutes + minutes,
-      description = coalesce(description, EXCLUDED.description)
+    ON CONFLICT (user_id, entry_date, code_id, ifnull(description, ''))
+    DO UPDATE SET minutes = minutes + EXCLUDED.minutes
   `;
 };
 
@@ -73,7 +79,7 @@ const insertTimeEntryIfMissing = ({
   description,
 }: CreateTimeEntryParams) => {
   sql.run`
-    INSERT INTO time_entry (entry_date, code_id, minutes, description, created_by)
+    INSERT INTO time_entry (entry_date, code_id, minutes, description, user_id)
     VALUES (
       ${entryDate},
       ${codeID},
@@ -81,10 +87,13 @@ const insertTimeEntryIfMissing = ({
       ${nonBlankString(description)},
       ${userID}
     )
-    ON CONFLICT (entry_date, code_id) DO NOTHING
+    ON CONFLICT (user_id, entry_date, code_id, ifnull(description, ''))
+    DO NOTHING
   `;
 };
 
+// Inserts the entries in one transaction, skipping any that already exist for
+// the same user, day, code and description.
 export const insertTimeEntries = (entries: CreateTimeEntryParams[]) => {
   transaction(() => {
     for (const entry of entries) {
@@ -104,7 +113,7 @@ export const deleteUserTimeEntryByID = ({
 }: DeleteUserTimeEntryByID) => {
   sql.run`
     DELETE FROM time_entry
-    WHERE time_entry_id = ${timeEntryID} AND created_by = ${userID}
+    WHERE time_entry_id = ${timeEntryID} AND user_id = ${userID}
   `;
 };
 
@@ -117,8 +126,11 @@ export const getTimeEntriesForExport = (userID: number, month: string) => {
       description
     FROM time_entry
     JOIN code ON time_entry.code_id = code.code_id
-    WHERE time_entry.created_by = ${userID} AND entry_date LIKE ${month} || '%'
-    ORDER BY entry_date
+    WHERE
+      time_entry.user_id = ${userID}
+      AND entry_date >= ${month} || '-01'
+      AND entry_date < date(${month} || '-01', '+1 month')
+    ORDER BY entry_date, time_entry_id
   ` as unknown as {
     entryDate: string;
     codeText: string;
