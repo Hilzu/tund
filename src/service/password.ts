@@ -1,11 +1,12 @@
-import { argon2Sync, randomBytes } from "node:crypto";
+import { argon2, argon2Sync, randomBytes, timingSafeEqual } from "node:crypto";
+
+// https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#argon2id
+const inputs = { memory: 47104, passes: 1, parallelism: 1, tagLength: 30 };
 
 export const hashPassword = (
   password: string,
   salt = randomBytes(18),
 ): string => {
-  // https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#argon2id
-  const inputs = { memory: 47104, passes: 1, parallelism: 1, tagLength: 30 };
   const hash = argon2Sync("argon2id", {
     ...inputs,
     message: password.normalize(),
@@ -25,11 +26,11 @@ interface VerifyPasswordParams {
   savedHashedPassword: string | undefined;
 }
 
-export const verifyPassword = ({
+export const verifyPassword = async ({
   passwordToVerify,
   savedHashedPassword,
-}: VerifyPasswordParams): boolean => {
-  const [, algorithm, _version, params, saltB64, hashB64] = (
+}: VerifyPasswordParams): Promise<boolean> => {
+  const [, algorithm, version, params, saltB64, hashB64] = (
     savedHashedPassword ?? invalidHash
   ).split("$");
   if (algorithm !== "argon2id")
@@ -37,12 +38,26 @@ export const verifyPassword = ({
       `Unsupported password hashing algorithm: ${String(algorithm)}`,
     );
   if (!saltB64 || !hashB64) throw new Error(`Invalid password hash format`);
-  if (params !== "m=47104,t=1,p=1,l=30")
+  if (version !== "v=19" || params !== "m=47104,t=1,p=1,l=30")
     throw new Error(
       `Unsupported password hashing parameters: ${String(params)}`,
     );
 
   const salt = Buffer.from(saltB64, "base64");
-  const computedHash = hashPassword(passwordToVerify, salt);
-  return computedHash === savedHashedPassword;
+  const computedHash = await new Promise<Buffer>((resolve, reject) => {
+    argon2(
+      "argon2id",
+      { ...inputs, message: passwordToVerify.normalize(), nonce: salt },
+      (error, hash) => {
+        if (error) reject(error);
+        else resolve(hash);
+      },
+    );
+  });
+  const expectedHash = Buffer.from(hashB64, "base64");
+  return (
+    savedHashedPassword !== undefined &&
+    computedHash.length === expectedHash.length &&
+    timingSafeEqual(computedHash, expectedHash)
+  );
 };

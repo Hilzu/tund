@@ -1,5 +1,8 @@
 import { sql } from "./db.ts";
 
+export const sessionMaxAgeSeconds = 60 * 60 * 24 * 7;
+const expiryModifier = `-${String(sessionMaxAgeSeconds)} seconds`;
+
 interface Session {
   sessionID: string;
   userID: number;
@@ -22,6 +25,7 @@ export const getSession = (sessionId: string): Session | undefined => {
       user_id AS userID
     FROM session
     WHERE session_id = ${sessionId}
+      AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ${expiryModifier})
   ` as Session | undefined;
 };
 
@@ -32,6 +36,6 @@ export const deleteSession = (sessionId: string): void => {
 export const deleteOldSessions = () => {
   return sql.run`
     DELETE FROM session
-    WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')
+    WHERE created_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ${expiryModifier})
   `;
 };

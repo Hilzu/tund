@@ -21,17 +21,17 @@ export const createUser = (
   `;
 };
 
-export const validateUserCredentials = (
+export const validateUserCredentials = async (
   username: string,
   password: string,
-): { userID: number } | undefined => {
+): Promise<{ userID: number } | undefined> => {
   const user = sql.get`
     SELECT password_hash AS passwordHash, user_id AS userID
     FROM app_user
     WHERE username = ${username}
   ` as { passwordHash: string; userID: number } | undefined;
 
-  const verified = verifyPassword({
+  const verified = await verifyPassword({
     passwordToVerify: password,
     savedHashedPassword: user?.passwordHash,
   });

@@ -35,7 +35,7 @@ const QueryParams = z
   .object({
     month: z
       .string()
-      .regex(/^\d{4}-\d{2}$/, "Kuukausi on muodossa YYYY-MM")
+      .regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, "Kuukausi on muodossa YYYY-MM")
       .catch(() => dateToISOMonthString(new Date())),
   })
   .default({ month: "" });
@@ -47,15 +47,15 @@ const generateCalendarItems = (
   const calendarItems = [];
   const calendarDate = isoDateStringToDate(`${month}-01`);
   const currentMonth = calendarDate.getMonth();
-  const endMonth = currentMonth + 1;
-  const endYear = calendarDate.getFullYear();
+  const end = new Date(calendarDate);
+  end.setMonth(end.getMonth() + 1);
   calendarDate.setDate(
     calendarDate.getDate() - ((calendarDate.getDay() + 6) % 7),
   );
+  // A month occupies at most six calendar weeks, including the faded days.
   while (
-    calendarDate.getMonth() < endMonth ||
-    calendarDate.getFullYear() < endYear ||
-    calendarDate.getDay() !== 1
+    calendarItems.length < 42 &&
+    (calendarDate < end || calendarDate.getDay() !== 1)
   ) {
     let className = "";
     if (calendarDate.getMonth() !== currentMonth) {

@@ -48,6 +48,22 @@ await describe("session repository", async () => {
     assert.equal(getSession("session-1"), undefined);
   });
 
+  await it("rejects expired sessions without relying on cleanup", () => {
+    sql.run`
+      INSERT INTO session (session_id, user_id, created_at)
+      VALUES
+        ('expired', 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-8 days')),
+        ('boundary', 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')),
+        ('valid', 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-6 days'))
+    `;
+
+    assert.equal(getSession("expired"), undefined);
+    assert.equal(getSession("boundary"), undefined);
+    assert.equal(getSession("valid")?.userID, 1);
+    assert.equal(sql.get`SELECT count(*) AS count FROM session`?.count, 3);
+    assert.equal(deleteOldSessions().changes, 2);
+  });
+
   await it("deletes sessions older than seven days", () => {
     sql.run`
       INSERT INTO session (session_id, user_id, created_at)

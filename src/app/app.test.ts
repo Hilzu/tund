@@ -4,6 +4,7 @@ import readExcelFile from "read-excel-file/node";
 import { app } from "../app.ts";
 import { getTimeEntries } from "../db/time-entry.ts";
 import { hashPassword } from "../service/password.ts";
+import { sql } from "../db/db.ts";
 import {
   initializeTestDatabase,
   insertTestCode,
@@ -119,6 +120,54 @@ await describe("web application", async () => {
     );
   });
 
+  await it("bounds credential lengths without reflecting oversized values", async () => {
+    for (const fields of [
+      { username: "x".repeat(257), password },
+      { username: "alice", password: "p".repeat(1025) },
+    ]) {
+      const response = await postForm("/login", fields);
+      assert.equal(response.status, 400);
+      const html = await response.text();
+      assert.doesNotMatch(html, /x{257}|p{1025}/);
+      assert.equal(response.headers.get("set-cookie"), null);
+    }
+  });
+
+  await it("rejects oversized login bodies before parsing", async () => {
+    for (const contentLength of [undefined, String(20 * 1024)]) {
+      const headers = new Headers({
+        origin: testOrigin,
+        "content-type": "application/x-www-form-urlencoded",
+      });
+      if (contentLength) headers.set("content-length", contentLength);
+      const response = await app.request("/login", {
+        method: "POST",
+        headers,
+        body: `username=${"x".repeat(20 * 1024)}&password=secret`,
+      });
+      assert.equal(response.status, 413);
+      assert.equal(response.headers.get("set-cookie"), null);
+      assert.ok((await response.text()).length < 100);
+    }
+  });
+
+  await it("throttles repeated login failures across username casing", async () => {
+    for (let i = 0; i < 10; i++) {
+      const response = await postForm("/login", {
+        username: "missing-account",
+        password: "wrong password",
+      });
+      assert.equal(response.status, 401);
+    }
+    const response = await postForm("/login", {
+      username: "MISSING-ACCOUNT",
+      password: "wrong password",
+    });
+    assert.equal(response.status, 429);
+    assert.ok(Number(response.headers.get("retry-after")) > 0);
+    assert.equal(response.headers.get("set-cookie"), null);
+  });
+
   await it("creates an authenticated session", async () => {
     const loginResponse = await postForm("/login", {
       username: "alice",
@@ -165,6 +214,19 @@ await describe("web application", async () => {
     });
     assert.equal(protectedResponse.status, 302);
     assert.equal(protectedResponse.headers.get("location"), "/login");
+  });
+
+  await it("rejects a replayed expired session cookie", async () => {
+    const cookie = await login();
+    sql.run`UPDATE session SET created_at = ${"2020-01-01T00:00:00.000Z"}`;
+    const response = await app.request("/time-entry?month=2026-08", {
+      headers: { cookie },
+    });
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("location"), "/login");
+    assert.equal(getClearedSessionCookies(response).length, 2);
+    // Expiration is enforced even though the row has not been cleaned up.
+    assert.equal(sql.get`SELECT count(*) AS count FROM session`?.count, 1);
   });
 
   await it("does not log out on GET or from another origin", async () => {
@@ -367,6 +429,36 @@ await describe("web application", async () => {
     assert.equal(response.status, 200);
     assert.match(body, /7,5 t/);
     assert.match(body, /cal-day cal-full">31</);
+  });
+
+  await it("bounds calendars across year boundaries and invalid months", async () => {
+    const cookie = await login();
+    for (const month of [
+      "2026-12",
+      "2027-01",
+      "2024-02",
+      "2026-03",
+      "2026-00",
+      "2026-13",
+      "2026-99",
+      "not-a-month",
+    ]) {
+      const response = await app.request(`/time-entry?month=${month}`, {
+        headers: { cookie },
+      });
+      assert.equal(response.status, 200, month);
+      const html = await response.text();
+      const cells = [...html.matchAll(/class="cal-day[^"]*"/g)];
+      assert.ok(cells.length >= 28 && cells.length <= 42, month);
+      assert.equal(cells.length % 7, 0, month);
+      assert.doesNotMatch(html, /NaN/);
+      if (month === "2026-12") {
+        assert.equal(cells.length, 35);
+        assert.match(html, /cal-day cal-fade">30</);
+        assert.match(html, /cal-day ">31</);
+        assert.match(html, /cal-day cal-fade">3</);
+      }
+    }
   });
 
   await it("exports only the authenticated user's entries", async () => {

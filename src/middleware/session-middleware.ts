@@ -4,7 +4,12 @@ import { createMiddleware } from "hono/factory";
 import type { Context } from "hono";
 import type { CookieOptions } from "hono/utils/cookie";
 import { cookieSecret, origin } from "../config.ts";
-import { deleteSession, getSession, upsertSession } from "../db/session.ts";
+import {
+  deleteSession,
+  getSession,
+  sessionMaxAgeSeconds,
+  upsertSession,
+} from "../db/session.ts";
 import { logger } from "../logger.ts";
 import { getUserByID, type User } from "../db/user.ts";
 
@@ -71,7 +76,7 @@ export const createSession = async (
   deleteCookie(c, sessionCookieName, getLegacySessionCookieOptions(origin));
   await setSignedCookie(c, sessionCookieName, sessionID, cookieSecret, {
     ...getSessionCookieOptions(origin),
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: sessionMaxAgeSeconds,
   });
 };
 
