@@ -1,10 +1,16 @@
 {
   "name": "tund",
   "version": "0.0.0",
-  "description": "",
+  "description": "Self-hosted time-tracking web application for logging hours against hour codes",
   "main": "src/index.ts",
-  "author": "",
-  "license": "UNLICENSED",
+  "author": "Santeri Hiltunen",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hilzu/tund.git"
+  },
+  "homepage": "https://github.com/Hilzu/tund#readme",
+  "bugs": "https://github.com/Hilzu/tund/issues",
   "private": true,
   "type": "module",
   "engines": {
