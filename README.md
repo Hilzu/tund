@@ -108,23 +108,6 @@ Settings are read from environment variables.
 
 The Docker image sets `NODE_ENV`, `PORT` and `DATABASE_FILE`.
 
-### Login limits
-
-Login forms are limited to 16 KiB, usernames to 256 characters and passwords
-to 1024 characters. Password verification runs asynchronously, with at most two
-checks running and eight waiting per web process. Excess requests receive
-HTTP 429 with a `Retry-After` header.
-
-Each web process allows 10 attempts per account and 60 attempts per client in
-a 15-minute window. Successful login resets the account counter but not the
-client counter. Client identity uses the socket address, never forwarded
-headers; users behind the same reverse proxy share its client budget. Rate
-limits reset when the process restarts. For multiple web processes or stricter
-per-client controls behind a proxy, also enforce limits at the trusted proxy.
-
-Sessions expire seven days after creation on every request, independently of
-the scheduler's cleanup job.
-
 ## Scripts
 
 ```sh
