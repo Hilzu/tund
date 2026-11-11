@@ -21,7 +21,7 @@ await describe("session cookie options", async () => {
     const header = await getSetCookie("https://tund.example.com");
 
     assert.match(header, /; Secure(;|$)/);
-    assert.match(header, /; Domain=tund\.example\.com(;|$)/);
+    assert.doesNotMatch(header, /Domain=/);
     assert.match(header, /; Path=\/(;|$)/);
   });
 
@@ -29,7 +29,7 @@ await describe("session cookie options", async () => {
     const header = await getSetCookie("http://localhost:3000");
 
     assert.doesNotMatch(header, /Secure/);
-    assert.match(header, /; Domain=localhost(;|$)/);
+    assert.doesNotMatch(header, /Domain=/);
     assert.match(header, /; Path=\/(;|$)/);
   });
 });

@@ -12,13 +12,29 @@ const sessionCookieName = "tund_sid";
 
 // Deleting a cookie only works when Domain and Path match the cookie that was
 // set, so setting and deleting the session cookie share these attributes.
+// Leaving Domain out makes the cookie host-only, so it is not sent to
+// subdomains of the origin.
 export const getSessionCookieOptions = (origin: URL): CookieOptions => ({
   httpOnly: true,
   sameSite: "lax",
   secure: origin.protocol === "https:",
-  domain: origin.hostname,
   path: "/",
 });
+
+// Session cookies used to be set with Domain=<origin hostname>. Browsers keep
+// that cookie apart from the host-only one and send the older cookie first,
+// which is the one the app reads, so a stale one would keep the user logged
+// out. Clear it wherever the session cookie is set or cleared. This can be
+// removed once the old cookies have expired, seven days after deployment.
+const getLegacySessionCookieOptions = (origin: URL): CookieOptions => ({
+  ...getSessionCookieOptions(origin),
+  domain: origin.hostname,
+});
+
+const clearSessionCookies = (c: Context): void => {
+  deleteCookie(c, sessionCookieName, getSessionCookieOptions(origin));
+  deleteCookie(c, sessionCookieName, getLegacySessionCookieOptions(origin));
+};
 
 export interface SessionVariables {
   sessionID?: string;
@@ -38,7 +54,7 @@ export const sessionMiddleware = createMiddleware<{
       requestId: c.get("requestId"),
       sessionID,
     });
-    deleteCookie(c, sessionCookieName, getSessionCookieOptions(origin));
+    clearSessionCookies(c);
     return next();
   }
   c.set("sessionID", session.sessionID);
@@ -52,6 +68,7 @@ export const createSession = async (
 ): Promise<void> => {
   const sessionID = randomUUID();
   upsertSession({ sessionID, userID });
+  deleteCookie(c, sessionCookieName, getLegacySessionCookieOptions(origin));
   await setSignedCookie(c, sessionCookieName, sessionID, cookieSecret, {
     ...getSessionCookieOptions(origin),
     maxAge: 60 * 60 * 24 * 7,
@@ -62,7 +79,7 @@ export const destroySession = (
   c: Context,
   sessionID: string | undefined,
 ): void => {
-  deleteCookie(c, sessionCookieName, getSessionCookieOptions(origin));
+  clearSessionCookies(c);
   if (sessionID) deleteSession(sessionID);
 };
 
