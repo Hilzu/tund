@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import { requestLogger } from "./middleware/request-logger.ts";
@@ -26,6 +27,8 @@ app.onError(function onErrorHandler(err, c) {
   });
   return c.text("Internal Server Error", 500);
 });
+
+app.use(bodyLimit({ maxSize: 16 * 1024 }));
 
 app.use("/*", staticFiles("./public"));
 

@@ -133,22 +133,45 @@ await describe("web application", async () => {
     }
   });
 
-  await it("rejects oversized login bodies before parsing", async () => {
-    for (const contentLength of [undefined, String(20 * 1024)]) {
-      const headers = new Headers({
-        origin: testOrigin,
-        "content-type": "application/x-www-form-urlencoded",
-      });
-      if (contentLength) headers.set("content-length", contentLength);
-      const response = await app.request("/login", {
-        method: "POST",
-        headers,
-        body: `username=${"x".repeat(20 * 1024)}&password=secret`,
-      });
-      assert.equal(response.status, 413);
-      assert.equal(response.headers.get("set-cookie"), null);
-      assert.ok((await response.text()).length < 100);
+  await it("rejects oversized bodies across routes before authentication or parsing", async () => {
+    const body = `description=${"x".repeat(20 * 1024)}`;
+    for (const path of [
+      "/login",
+      "/time-entry",
+      "/logout",
+      "/missing",
+      "/static/time-entry.js",
+    ]) {
+      for (const contentLength of [undefined, String(body.length)]) {
+        const headers = new Headers({
+          origin: testOrigin,
+          "content-type": "application/x-www-form-urlencoded",
+        });
+        if (contentLength) headers.set("content-length", contentLength);
+        const response = await app.request(path, {
+          method: "POST",
+          headers,
+          body,
+        });
+        assert.equal(response.status, 413, path);
+        assert.equal(response.headers.get("set-cookie"), null);
+        assert.ok((await response.text()).length < 100);
+      }
     }
+  });
+
+  await it("rejects oversized authenticated forms without creating time entries", async () => {
+    const cookie = await login();
+    const response = await postForm(
+      "/time-entry",
+      {
+        ...validTimeEntry,
+        description: "x".repeat(20 * 1024),
+      },
+      cookie,
+    );
+    assert.equal(response.status, 413);
+    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
   });
 
   await it("throttles repeated login failures across username casing", async () => {

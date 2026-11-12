@@ -1,7 +1,5 @@
 import * as z from "zod";
 import { Hono, type Context } from "hono";
-import { bodyLimit } from "hono/body-limit";
-import type { HttpBindings } from "@hono/node-server";
 import { MemoryStore, rateLimiter } from "hono-rate-limiter";
 import { validateUserCredentials } from "../db/user.ts";
 import { LoginPage } from "../views/login.tsx";
@@ -15,7 +13,6 @@ const Login = z.object({
 });
 
 interface LoginEnv {
-  Bindings?: Partial<HttpBindings>;
   Variables: { login: z.infer<typeof Login> };
 }
 
@@ -34,8 +31,6 @@ const tooManyAttempts = (c: Context<LoginEnv>) =>
     429,
   );
 const rateLimitOptions = { windowMs: 15 * 60 * 1000, handler: tooManyAttempts };
-
-loginApp.use(bodyLimit({ maxSize: 16 * 1024 }));
 
 loginApp.get("/", (c) => {
   return c.html(LoginPage({}));
@@ -60,19 +55,12 @@ loginApp.post(
     c.set("login", result.data);
     await next();
   },
-  // A single global key bounds how many client/account keys can be created
-  // within a window, including attempts with invented usernames or addresses.
+  // A single global key bounds how many account keys can be created within a
+  // window, including attempts with invented usernames.
   rateLimiter<LoginEnv>({
     ...rateLimitOptions,
     limit: 10_000,
     keyGenerator: () => "login",
-  }),
-  rateLimiter<LoginEnv>({
-    ...rateLimitOptions,
-    limit: 60,
-    // Use the actual peer, never client-controlled forwarded headers.
-    // Users behind the same reverse proxy share this client budget.
-    keyGenerator: (c) => c.env?.incoming?.socket.remoteAddress ?? "unknown",
   }),
   rateLimiter<LoginEnv>({
     ...rateLimitOptions,
