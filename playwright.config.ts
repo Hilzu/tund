@@ -6,6 +6,9 @@ const isCI = Boolean(process.env.CI);
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // The shared server admits two simultaneous password checks. Keep ordinary
+  // browser flows below that cap; node:test covers overload rejection.
+  workers: 2,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",

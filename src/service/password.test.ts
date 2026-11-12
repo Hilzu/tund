@@ -5,19 +5,19 @@ import { hashPassword, verifyPassword } from "./password.ts";
 const salt = Buffer.alloc(18, 7);
 
 await describe("password hashing", async () => {
-  await it("creates a verifiable Argon2id hash", () => {
+  await it("creates a verifiable Argon2id hash", async () => {
     const hash = hashPassword("secret", salt);
 
     assert.match(hash, /^\$argon2id\$v=19\$m=47104,t=1,p=1,l=30\$/);
     assert.equal(
-      verifyPassword({
+      await verifyPassword({
         passwordToVerify: "secret",
         savedHashedPassword: hash,
       }),
       true,
     );
     assert.equal(
-      verifyPassword({
+      await verifyPassword({
         passwordToVerify: "incorrect",
         savedHashedPassword: hash,
       }),
@@ -29,9 +29,9 @@ await describe("password hashing", async () => {
     assert.equal(hashPassword("é", salt), hashPassword("e\u0301", salt));
   });
 
-  await it("performs a safe failed verification for an unknown user", () => {
+  await it("performs a safe failed verification for an unknown user", async () => {
     assert.equal(
-      verifyPassword({
+      await verifyPassword({
         passwordToVerify: "secret",
         savedHashedPassword: undefined,
       }),
@@ -39,8 +39,8 @@ await describe("password hashing", async () => {
     );
   });
 
-  await it("rejects unsupported algorithms and parameters", () => {
-    assert.throws(
+  await it("rejects unsupported algorithms and parameters", async () => {
+    await assert.rejects(
       () =>
         verifyPassword({
           passwordToVerify: "secret",
@@ -48,7 +48,7 @@ await describe("password hashing", async () => {
         }),
       /Unsupported password hashing algorithm/,
     );
-    assert.throws(
+    await assert.rejects(
       () =>
         verifyPassword({
           passwordToVerify: "secret",
@@ -58,8 +58,8 @@ await describe("password hashing", async () => {
     );
   });
 
-  await it("rejects malformed hashes", () => {
-    assert.throws(
+  await it("rejects malformed hashes", async () => {
+    await assert.rejects(
       () =>
         verifyPassword({
           passwordToVerify: "secret",

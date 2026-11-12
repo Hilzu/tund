@@ -65,6 +65,7 @@ export default defineConfig(
             "import.meta.main",
             "sqlite",
             "crypto.argon2Sync",
+            "crypto.argon2",
             "module.registerHooks",
           ],
         },
@@ -74,7 +75,8 @@ export default defineConfig(
     },
     settings: {
       n: {
-        typescriptExtensionMap: [".ts"],
+        // Node loads TypeScript directly; no emitted extension mapping.
+        typescriptExtensionMap: [],
       },
     },
   },
