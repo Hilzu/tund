@@ -7,6 +7,7 @@ import { requestLogger } from "./middleware/request-logger.ts";
 import { staticFiles } from "./middleware/static-files.ts";
 import { logger } from "./logger.ts";
 import { webApp } from "./app/web-app.ts";
+import { healthApp } from "./app/health.ts";
 import {
   sessionMiddleware,
   type SessionVariables,
@@ -38,8 +39,10 @@ const generateRequestId = () => {
 
 app.use(requestId({ generator: generateRequestId }));
 
-app.use(sessionMiddleware);
-
 app.use(requestLogger());
+
+app.route("/health", healthApp);
+
+app.use(sessionMiddleware);
 
 app.route("/", webApp);
