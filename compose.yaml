@@ -7,6 +7,17 @@ services:
         APP_REVISION: ${APP_REVISION:-unknown}
     init: true
     restart: unless-stopped
+    # The slim image has no curl or wget, so Node's fetch performs the check.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8863/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     ports:
       - "127.0.0.1:8863:8863"
     volumes:

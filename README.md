@@ -79,6 +79,11 @@ direct Docker builds, pass `--build-arg APP_REVISION="$(git rev-parse HEAD)"`;
 outside Docker, set the `APP_REVISION` environment variable when starting Node.
 The revision describes the commit only; deploy from a clean checkout.
 
+Compose checks `/health` from inside the `web` container every 30 seconds, and
+`docker compose ps` shows the container as `healthy` or `unhealthy`. Docker
+does not restart a container just because it is unhealthy; the restart policy
+only applies when the process exits.
+
 ## Local development
 
 Requirements: Node.js 26.13 or newer and pnpm 12. The exact versions are in
