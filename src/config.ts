@@ -50,3 +50,5 @@ export const cookieSecret = Buffer.from(getEnv("COOKIE_SECRET"), "base64");
 export const logTimestamp = getEnv("LOG_TIMESTAMP", "true") === "true";
 
 export const backupDirectory = getEnv("BACKUP_DIRECTORY", "./backups");
+
+export const appRevision = getEnv("APP_REVISION", "unknown");

@@ -37,7 +37,7 @@ SQLite through Node.js's built-in `node:sqlite`. There is no build step.
 2. Start the containers:
 
    ```sh
-   docker compose up -d --build
+   APP_REVISION="$(git rev-parse HEAD)" docker compose up -d --build
    ```
 
 3. Put a reverse proxy that terminates TLS in front of port 8863. Session
@@ -49,6 +49,35 @@ SQLite through Node.js's built-in `node:sqlite`. There is no build step.
    ```sh
    docker compose exec web node src/cli/create-user.ts --username alice --password 'change-me'
    ```
+
+## Health and deployed version
+
+`GET /health` requires no authentication and returns uncached JSON:
+
+```json
+{
+  "status": "ok",
+  "version": "0.0.0",
+  "revision": "<Git commit SHA supplied at build time>"
+}
+```
+
+The endpoint runs a lightweight SQLite query. It returns HTTP 200 when the
+query succeeds, or HTTP 503 with `"status": "error"` when it fails. Database
+error details are logged on the server, not included in the response.
+
+After updating the deployment checkout, rebuild with the `APP_REVISION`
+command above, then verify the running version:
+
+```sh
+curl --fail-with-body https://tund.example.com/health
+```
+
+`version` comes from `package.json`; `revision` identifies the deployed source
+commit. Builds without `APP_REVISION` report `"revision": "unknown"`. For
+direct Docker builds, pass `--build-arg APP_REVISION="$(git rev-parse HEAD)"`;
+outside Docker, set the `APP_REVISION` environment variable when starting Node.
+The revision describes the commit only; deploy from a clean checkout.
 
 ## Local development
 
@@ -105,6 +134,7 @@ Settings are read from environment variables.
 | `DATABASE_FILE`    | no       | `./resources/database/db.sqlite` | Path to the SQLite database                              |
 | `BACKUP_DIRECTORY` | no       | `./backups`                      | Where the daily cleanup writes database backups          |
 | `LOG_TIMESTAMP`    | no       | `true`                           | Whether log lines include a timestamp                    |
+| `APP_REVISION`     | no       | `unknown`                        | Git commit SHA reported by `/health`                     |
 
 The Docker image sets `NODE_ENV`, `PORT` and `DATABASE_FILE`.
 
