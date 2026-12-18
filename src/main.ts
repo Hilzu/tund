@@ -5,12 +5,14 @@ import { fi } from "zod/locales";
 import { serve } from "@hono/node-server";
 import packageJson from "../package.json" with { type: "json" };
 import { app } from "./app.ts";
-import { port } from "./config.ts";
+import { appRevision, port } from "./config.ts";
 import { logger } from "./logger.ts";
 import { sql } from "./db/db.ts";
 import { migrate } from "./db/migrate.ts";
 
-logger.info(`Starting ${packageJson.name} v${packageJson.version}...`);
+logger.info(`Starting ${packageJson.name} v${packageJson.version}...`, {
+  revision: appRevision,
+});
 
 z.config(fi());
 

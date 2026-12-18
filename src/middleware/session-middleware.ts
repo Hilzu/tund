@@ -57,7 +57,6 @@ export const sessionMiddleware = createMiddleware<{
   if (!session) {
     logger.warn("Invalid session ID cookie", {
       requestId: c.get("requestId"),
-      sessionID,
     });
     clearSessionCookies(c);
     return next();
@@ -103,7 +102,6 @@ export const userRequired = createMiddleware<{
     logger.warn("User not found for session", {
       requestId: c.get("requestId"),
       userID,
-      sessionID: c.get("sessionID"),
     });
     destroySession(c, c.get("sessionID"));
     return c.redirect("/login");

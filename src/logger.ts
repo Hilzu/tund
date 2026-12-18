@@ -1,25 +1,25 @@
 /* eslint-disable no-console */
 
-import { styleText } from "node:util";
-import { logTimestamp } from "./config.ts";
+import { inspect } from "node:util";
+import { logLevel, logTimestamp, type LogLevel } from "./config.ts";
 
-const stringifyData = (data: Record<string, unknown>): string => {
-  return Object.entries(data)
-    .map(([key, value]) => {
-      if (typeof value === "string") return `${key}=${value}`;
-      if (typeof value === "number" || typeof value === "boolean")
-        return `${key}=${value.toString()}`;
-      if (value === null) return `${key}=null`;
-      if (typeof value === "object") return `${key}=${JSON.stringify(value)}`;
-      if (typeof value === "undefined") return `${key}=undefined`;
-      if (typeof value === "bigint") return `${key}=${value.toString()}`;
-      if (typeof value === "symbol") return `${key}=${value.toString()}`;
-      if (typeof value === "function")
-        return `${key}=[Function: ${value.name || "anonymous"}]`;
-      return `${key}=unknown`;
-    })
-    .join(" ");
+const levels: Record<LogLevel, number> = {
+  debug: 10,
+  info: 20,
+  warn: 30,
+  error: 40,
 };
+
+const singleLine = (value: string): string =>
+  value.replaceAll(/[\r\n]/g, "\\n");
+
+const stringifyData = (data: Record<string, unknown>): string =>
+  Object.entries(data)
+    .map(
+      ([key, value]) =>
+        `${key}=${singleLine(inspect(value, { compact: true, breakLength: Infinity, colors: false }))}`,
+    )
+    .join(" ");
 
 const dateTimeFormat = new Intl.DateTimeFormat("en-gb", {
   year: "numeric",
@@ -33,27 +33,30 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-gb", {
 });
 
 const log = (
-  level: string,
+  level: LogLevel,
   message: string,
   data?: Record<string, unknown>,
   err?: unknown,
 ) => {
+  if (levels[level] < levels[logLevel]) return;
+
   const timestamp = dateTimeFormat.format(new Date());
-  const l = level.toUpperCase();
-  const levelColor =
-    l === "INFO" ? "green"
-    : l === "WARN" ? "yellow"
-    : l === "ERROR" ? "red"
-    : "white";
-  const timestampStr = logTimestamp ? `[${styleText("gray", timestamp)}] ` : "";
-  const logMessage = `${timestampStr}[${styleText(levelColor, l)}] ${styleText("blueBright", message)}`;
-  if (data && err) console.log(logMessage, stringifyData(data), err);
-  else if (data) console.log(logMessage, stringifyData(data));
-  else if (err) console.log(logMessage, err);
-  else console.log(logMessage);
+  const timestampStr = logTimestamp ? `[${timestamp}] ` : "";
+  const errorStr =
+    err === undefined ? "" : (
+      ` error=${singleLine(inspect(err, { compact: true, breakLength: Infinity, colors: false }))}`
+    );
+  const dataStr = data ? ` ${stringifyData(data)}` : "";
+  const safeMessage = singleLine(message);
+  console.log(
+    `${timestampStr}[${level.toUpperCase()}] ${safeMessage}${dataStr}${errorStr}`,
+  );
 };
 
 export const logger = {
+  debug: (message: string, data?: Record<string, unknown>) => {
+    log("debug", message, data);
+  },
   info: (message: string, data?: Record<string, unknown>) => {
     log("info", message, data);
   },

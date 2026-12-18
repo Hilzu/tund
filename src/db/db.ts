@@ -45,7 +45,7 @@ export const transaction = <T>(callback: () => T): T => {
 export const backup = async (backupFile: string): Promise<void> => {
   await backupDatabase(db, backupFile, {
     progress: (info) => {
-      logger.info("Database backup progress", { ...info });
+      logger.debug("Database backup progress", { ...info });
     },
   });
 };

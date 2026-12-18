@@ -4,6 +4,7 @@ import { createZstdCompress } from "node:zlib";
 import { createReadStream, createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { unlink } from "node:fs/promises";
+import process from "node:process";
 import { deleteOldSessions } from "../db/session.ts";
 import { logger } from "../logger.ts";
 import { backup, exec } from "../db/db.ts";
@@ -18,26 +19,35 @@ const compressFile = async (filePath: string): Promise<void> => {
 };
 
 const main = async () => {
-  logger.info("Running daily cleanup...");
+  const startedAt = Date.now();
+  logger.info("Daily cleanup started");
 
-  const res = deleteOldSessions();
-  logger.info("Deleted old sessions", { ...res });
+  try {
+    const res = deleteOldSessions();
 
-  exec("PRAGMA optimize;");
-  logger.info("Optimized database");
+    exec("PRAGMA optimize;");
+    exec("PRAGMA wal_checkpoint(TRUNCATE);");
 
-  exec("PRAGMA wal_checkpoint(TRUNCATE);");
-  logger.info("Checkpointed WAL");
+    const fileTimestamp = new Date()
+      .toISOString()
+      .replace(/:/g, "-")
+      .replace(/\..+/, "");
+    const backupFilename = `backup-${fileTimestamp}.db`;
+    const backupPath = pathJoin(backupDirectory, backupFilename);
+    await backup(backupPath);
+    await compressFile(backupPath);
 
-  const fileTimestamp = new Date()
-    .toISOString()
-    .replace(/:/g, "-")
-    .replace(/\..+/, "");
-  const backupFilename = `backup-${fileTimestamp}.db`;
-  const backupPath = pathJoin(backupDirectory, backupFilename);
-  await backup(backupPath);
-  await compressFile(backupPath);
-  logger.info("Database backup completed", { backupPath });
+    logger.info("Daily cleanup completed", {
+      deletedSessions: res.changes,
+      backupPath: `${backupPath}.zst`,
+      durationMs: Date.now() - startedAt,
+    });
+  } catch (error) {
+    logger.error("Daily cleanup failed", error, {
+      durationMs: Date.now() - startedAt,
+    });
+    process.exitCode = 1;
+  }
 };
 
 if (import.meta.main) await main();

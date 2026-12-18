@@ -106,6 +106,35 @@ await describe("web application", async () => {
     assert.doesNotMatch(body, /do-not-render-this/);
   });
 
+  await it("logs requests with a generated ID and without the raw URL", async (t) => {
+    const output = t.mock.method(console, "log");
+    const response = await app.request(
+      "/not-a-route?secret=private-query-value",
+      { headers: { "x-request-id": "client-supplied-id" } },
+    );
+    const line = String(output.mock.calls[0]?.arguments[0]);
+
+    assert.equal(response.status, 404);
+    assert.equal(output.mock.calls.length, 1);
+    assert.match(response.headers.get("X-Request-Id") ?? "", /^[0-9a-f-]{36}$/);
+    assert.ok(line.includes(response.headers.get("X-Request-Id") ?? ""));
+    assert.match(line, /requestId=["'][0-9a-f-]{36}["']/);
+    assert.match(line, /status=404/);
+    assert.doesNotMatch(
+      line,
+      /client-supplied-id|not-a-route|private-query-value/,
+    );
+  });
+
+  await it("does not log usernames after successful credential checks", async (t) => {
+    const output = t.mock.method(console, "log");
+    const response = await postForm("/login", { username: "alice", password });
+
+    assert.equal(response.status, 302);
+    assert.equal(output.mock.calls.length, 1);
+    assert.doesNotMatch(String(output.mock.calls[0]?.arguments[0]), /alice/);
+  });
+
   await it("rejects invalid credentials", async () => {
     const response = await postForm("/login", {
       username: "alice",

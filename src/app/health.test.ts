@@ -10,7 +10,8 @@ if (previousRevision === undefined) delete process.env.APP_REVISION;
 else process.env.APP_REVISION = previousRevision;
 const { sql } = await import("../db/db.ts");
 
-await it("reports database health and the deployed version without authentication", async () => {
+await it("reports database health and the deployed version without authentication", async (t) => {
+  const output = t.mock.method(console, "log");
   const response = await app.request("/health");
 
   assert.equal(response.status, 200);
@@ -22,6 +23,7 @@ await it("reports database health and the deployed version without authenticatio
     version: packageJson.version,
     revision,
   });
+  assert.equal(output.mock.calls.length, 0);
 });
 
 await it("returns an uncached 503 without leaking database errors", async (t) => {
