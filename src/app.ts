@@ -26,8 +26,8 @@ export const app = new Hono<{ Variables: HonoVariables }>();
 const requestIdMiddleware = createMiddleware(async (c, next) => {
   const requestId = randomUUID();
   c.set("requestId", requestId);
-  c.header("X-Request-Id", requestId);
   await next();
+  c.header("X-Request-Id", requestId);
 });
 
 app.notFound(function notFoundHandler(c) {

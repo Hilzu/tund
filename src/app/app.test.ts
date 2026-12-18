@@ -190,6 +190,11 @@ await describe("web application", async () => {
           body,
         });
         assert.equal(response.status, 413, path);
+        assert.match(
+          response.headers.get("X-Request-Id") ?? "",
+          /^[0-9a-f-]{36}$/,
+          path,
+        );
         assert.equal(response.headers.get("set-cookie"), null);
         assert.ok((await response.text()).length < 100);
       }
