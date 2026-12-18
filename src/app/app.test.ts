@@ -3,6 +3,7 @@ import { before, beforeEach, describe, it } from "node:test";
 import readExcelFile from "read-excel-file/node";
 import { app } from "../app.ts";
 import { getTimeEntries } from "../db/time-entry.ts";
+import { logger } from "../logger.ts";
 import { hashPassword } from "../service/password.ts";
 import { sql } from "../db/db.ts";
 import {
@@ -108,6 +109,7 @@ await describe("web application", async () => {
 
   await it("logs requests with a generated ID and without the raw URL", async (t) => {
     const output = t.mock.method(console, "log");
+    const debugOutput = t.mock.method(logger, "debug");
     const response = await app.request(
       "/not-a-route?secret=private-query-value",
       { headers: { "x-request-id": "client-supplied-id" } },
@@ -116,6 +118,11 @@ await describe("web application", async () => {
 
     assert.equal(response.status, 404);
     assert.equal(output.mock.calls.length, 1);
+    assert.equal(debugOutput.mock.calls.length, 1);
+    assert.equal(
+      debugOutput.mock.calls[0]?.arguments[0],
+      "HTTP request started",
+    );
     assert.match(response.headers.get("X-Request-Id") ?? "", /^[0-9a-f-]{36}$/);
     assert.ok(line.includes(response.headers.get("X-Request-Id") ?? ""));
     assert.match(line, /requestId=["'][0-9a-f-]{36}["']/);
