@@ -1,4 +1,3 @@
-import { logger } from "../logger.ts";
 import { hashPassword, verifyPassword } from "../service/password.ts";
 import { sql } from "./db.ts";
 
@@ -37,7 +36,6 @@ export const validateUserCredentials = async (
   });
 
   if (!verified || !user) return undefined;
-  logger.info("Verified user credentials", { userID: user.userID, username });
   return { userID: user.userID };
 };
 

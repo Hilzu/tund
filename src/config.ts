@@ -49,6 +49,23 @@ export const cookieSecret = Buffer.from(getEnv("COOKIE_SECRET"), "base64");
 
 export const logTimestamp = getEnv("LOG_TIMESTAMP", "true") === "true";
 
+export type LogLevel = "debug" | "info" | "warn" | "error";
+
+const getLogLevel = (): LogLevel => {
+  const level = getEnv("LOG_LEVEL", "info");
+  if (
+    level !== "debug" &&
+    level !== "info" &&
+    level !== "warn" &&
+    level !== "error"
+  ) {
+    throw new Error(`Invalid LOG_LEVEL: ${level}`);
+  }
+  return level;
+};
+
+export const logLevel = getLogLevel();
+
 export const backupDirectory = getEnv("BACKUP_DIRECTORY", "./backups");
 
 export const appRevision = getEnv("APP_REVISION", "unknown");

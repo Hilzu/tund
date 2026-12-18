@@ -7,6 +7,11 @@ services:
         APP_REVISION: ${APP_REVISION:-unknown}
     init: true
     restart: unless-stopped
+    logging: &default-logging
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
     # The slim image has no curl or wget, so Node's fetch performs the check.
     healthcheck:
       test:
@@ -24,6 +29,7 @@ services:
       - "tund-data:/var/lib/tund"
     environment: &env
       APP_ENV: production
+      LOG_LEVEL: info
       PORT: "8863"
       ORIGIN:
       COOKIE_SECRET:
@@ -34,6 +40,7 @@ services:
       args:
         APP_REVISION: ${APP_REVISION:-unknown}
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - "tund-data:/var/lib/tund"
       - "${HOST_BACKUP_DIR:-./backups}:/var/backups/tund"
