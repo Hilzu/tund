@@ -86,7 +86,7 @@ only applies when the process exits.
 
 ## Local development
 
-Requirements: Node.js 26.15.1 or newer and pnpm 12. The exact versions are in
+Requirements: Node.js 26 or newer and pnpm 12. The exact versions are in
 [`.tool-versions`](.tool-versions).
 
 ```sh

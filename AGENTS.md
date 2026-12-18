@@ -4,7 +4,7 @@
 
 `tund` is a server-rendered time-tracking web application.
 
-- Runtime: Node.js >= 26.15.1 (LTS)
+- Runtime: Node.js 26 (LTS)
 - Package manager: pnpm 12
 - Language: strict TypeScript using native type stripping
 - HTTP framework: Hono
