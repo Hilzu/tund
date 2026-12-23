@@ -57,7 +57,7 @@
     "@hono/node-server": "^2.1.6",
     "@picocss/pico": "^2.1.1",
     "exit-hook": "^5.1.0",
-    "hono": "^4.13.17",
+    "hono": "^4.13.26",
     "hono-rate-limiter": "^0.5.4",
     "oxc-transform": "0.158.0",
     "write-excel-file": "^4.1.1",
