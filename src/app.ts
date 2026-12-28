@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { requestLogger } from "./middleware/request-logger.ts";
@@ -23,7 +23,7 @@ export type HonoVariables = SessionVariables;
 
 export const app = new Hono<{ Variables: HonoVariables }>();
 
-const requestIdMiddleware = createMiddleware(async (c, next) => {
+const requestIdMiddleware = defineMiddleware(async (c, next) => {
   const requestId = randomUUID();
   c.set("requestId", requestId);
   await next();

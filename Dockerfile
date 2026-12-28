@@ -3,7 +3,7 @@ ARG NODE_VERSION=26.15.1
 FROM node:${NODE_VERSION}-trixie AS deps
 ENV NODE_ENV=production
 WORKDIR /opt/deps
-RUN npm install -g pnpm@12.18.0
+RUN npm install -g pnpm@12.31.0
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod && mkdir -p node_modules
 
@@ -36,8 +36,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Latest releases available at https://github.com/aptible/supercronic/releases
-ENV SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v0.2.45/supercronic-linux-amd64 \
-    SUPERCRONIC_SHA1SUM=e894b193bea75a5ee644e700c59e30eedc804cf7 \
+ENV SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v0.2.52/supercronic-linux-amd64 \
+    SUPERCRONIC_SHA1SUM=ceb24d8f00dd413eae87e7ff0b3b10d065acbf98 \
     SUPERCRONIC=supercronic-linux-amd64
 
 RUN curl -fsSLO "$SUPERCRONIC_URL" \
