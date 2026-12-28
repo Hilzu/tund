@@ -8,6 +8,7 @@ import { Layout } from "./layout.tsx";
 
 export interface TimeEntryPageProps {
   errors?: readonly string[] | undefined;
+  exportHref: string;
   fields: {
     month: FormSelectProps;
     entryDate: FormInputProps;
@@ -32,6 +33,7 @@ const weekdays = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
 
 export const TimeEntryPage = ({
   errors,
+  exportHref,
   fields,
   hoursByCode,
   totalHours,
@@ -48,7 +50,7 @@ export const TimeEntryPage = ({
             <FormSelect {...fields.month} />
           </form>
           <div>
-            <a id="export-button" href="#" role="button" download>
+            <a id="export-button" href={exportHref} role="button" download>
               Vie Exceliin
             </a>
           </div>
@@ -132,6 +134,7 @@ export const TimeEntryPage = ({
                       class="outline no-margin"
                       name="_action"
                       value="delete"
+                      aria-label="Poista tuntikirjaus"
                     >
                       🗑️
                     </button>

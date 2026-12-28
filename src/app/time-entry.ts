@@ -132,6 +132,7 @@ const timeEntryData = (
   return {
     timeEntries: timeEntriesView,
     errors,
+    exportHref: `/export?month=${month}`,
     hoursByCode,
     totalHours: formatHours(totalHours),
     calendarItems,

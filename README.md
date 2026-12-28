@@ -164,6 +164,10 @@ pnpm fix
 pnpm start
 ```
 
+`pnpm test:lint` runs ESLint, including the recommended JSX accessibility rules
+for `src/views/`, and fails on warnings. `pnpm test:types` also checks browser
+scripts in `public/` with DOM types and without Node globals.
+
 Conventions for contributors and coding agents are in [`AGENTS.md`](AGENTS.md).
 
 ## License
