@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import type { Context } from "hono";
 import type { CookieOptions } from "hono/utils/cookie";
 import { cookieSecret, origin } from "../config.ts";
@@ -46,7 +46,7 @@ export interface SessionVariables {
   userID?: number;
 }
 
-export const sessionMiddleware = createMiddleware<{
+export const sessionMiddleware = defineMiddleware<{
   Variables: SessionVariables;
 }>(async (c, next) => {
   const cookies = await getSignedCookie(c, cookieSecret);
@@ -91,7 +91,7 @@ export interface UserMiddlewareVariables extends SessionVariables {
   user: User;
 }
 
-export const userRequired = createMiddleware<{
+export const userRequired = defineMiddleware<{
   Variables: UserMiddlewareVariables;
 }>(async (c, next) => {
   const userID = c.get("userID");

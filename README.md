@@ -73,6 +73,10 @@ command above, then verify the running version:
 curl --fail-with-body https://tund.example.com/health
 ```
 
+When upgrading from a build that used Hono 4, users must sign in again.
+Hono 5 does not accept existing signed session cookies. Keep the same
+`COOKIE_SECRET`; stored time entries are unaffected.
+
 `version` comes from `package.json`; `revision` identifies the deployed source
 commit. Builds without `APP_REVISION` report `"revision": "unknown"`. For
 direct Docker builds, pass `--build-arg APP_REVISION="$(git rev-parse HEAD)"`;
