@@ -81,6 +81,7 @@ const generateMonthOptions = (
   const options = [];
   const end = new Date();
   const current = isoDateStringToDate(start);
+  current.setDate(1);
   while (current <= end) {
     options.push({
       value: dateToISOMonthString(current),

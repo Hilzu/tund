@@ -133,7 +133,7 @@ await describe("web application", async () => {
     const fields = {
       username: "charlie",
       password: "initial password",
-      startDate: "2026-08-01",
+      startDate: "2026-01-31",
       isAdmin: "true",
     };
     const invalid = await postForm(
@@ -148,6 +148,13 @@ await describe("web application", async () => {
     assert.equal(created.status, 303);
     assert.equal(created.headers.get("location"), "/admin/users?created=1");
     const session = await login(fields.username, fields.password);
+    const timeEntry = await app.request("/time-entry?month=2026-02", {
+      headers: { cookie: session },
+    });
+    assert.match(
+      await timeEntry.text(),
+      /<option value="2026-02" selected="">/,
+    );
     assert.equal(
       (await app.request("/admin", { headers: { cookie: session } })).status,
       403,
@@ -213,6 +220,24 @@ await describe("web application", async () => {
     `;
     assert.equal(code?.label, "PROJECT");
     assert.equal(code.created_by, 1);
+  });
+
+  await it("distinguishes projects with the same name on management tabs", async () => {
+    sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
+    sql.run`INSERT INTO customer (customer_id, name, created_by) VALUES (20, 'Customer 10', 1)`;
+    const cookie = await login();
+    const projects = await app.request("/admin/projects", {
+      headers: { cookie },
+    });
+    const projectList = await projects.text();
+    assert.match(projectList, /<td>Customer 10 \(#10\)<\/td>/);
+    assert.match(projectList, /<td>Customer 10 \(#20\)<\/td>/);
+
+    const codes = await app.request("/admin/codes", { headers: { cookie } });
+    const codeList = await codes.text();
+    assert.match(codeList, /<td>Customer 10 \(#10\)<\/td>/);
+    assert.match(codeList, /<option value="10">Customer 10 \(#10\)<\/option>/);
+    assert.match(codeList, /<option value="20">Customer 10 \(#20\)<\/option>/);
   });
 
   await it("redirects anonymous users away from protected pages", async () => {

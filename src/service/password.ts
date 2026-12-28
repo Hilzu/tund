@@ -12,9 +12,30 @@ export const hashPassword = (
     message: password.normalize(),
     nonce: salt,
   });
+  return encodeHash(salt, hash);
+};
+
+const encodeHash = (salt: Buffer, hash: Buffer): string => {
   // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
   const paramString = `m=${inputs.memory},t=${inputs.passes},p=${inputs.parallelism},l=${inputs.tagLength}`;
   return `$argon2id$v=19$${paramString}$${salt.toString("base64")}$${hash.toString("base64")}`;
+};
+
+const computeHash = (password: string, salt: Buffer): Promise<Buffer> =>
+  new Promise((resolve, reject) => {
+    argon2(
+      "argon2id",
+      { ...inputs, message: password.normalize(), nonce: salt },
+      (error, hash) => {
+        if (error) reject(error);
+        else resolve(hash);
+      },
+    );
+  });
+
+export const hashPasswordAsync = async (password: string): Promise<string> => {
+  const salt = randomBytes(18);
+  return encodeHash(salt, await computeHash(password, salt));
 };
 
 // Dummy invalid hash to use when user is not found to prevent timing attacks
@@ -44,16 +65,7 @@ export const verifyPassword = async ({
     );
 
   const salt = Buffer.from(saltB64, "base64");
-  const computedHash = await new Promise<Buffer>((resolve, reject) => {
-    argon2(
-      "argon2id",
-      { ...inputs, message: passwordToVerify.normalize(), nonce: salt },
-      (error, hash) => {
-        if (error) reject(error);
-        else resolve(hash);
-      },
-    );
-  });
+  const computedHash = await computeHash(passwordToVerify, salt);
   const expectedHash = Buffer.from(hashB64, "base64");
   return (
     savedHashedPassword !== undefined &&

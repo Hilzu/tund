@@ -59,8 +59,10 @@ await describe("create-user CLI", async () => {
     );
   });
 
-  await it("creates a user with the parsed start date", () => {
-    createUser(parseCreateUserArgs(["-u", "alice", "-p", "secret"]));
+  await it("creates a user with the parsed start date", async () => {
+    assert.ok(
+      await createUser(parseCreateUserArgs(["-u", "alice", "-p", "secret"])),
+    );
 
     const user = sql.get`
       SELECT username, start_date AS startDate
@@ -71,10 +73,12 @@ await describe("create-user CLI", async () => {
     assert.equal(user?.username, "alice");
   });
 
-  await it("creates an administrator only when requested", () => {
-    assert.ok(createUser(parseCreateUserArgs(["-u", "alice", "-p", "secret"])));
+  await it("creates an administrator only when requested", async () => {
     assert.ok(
-      createUser(
+      await createUser(parseCreateUserArgs(["-u", "alice", "-p", "secret"])),
+    );
+    assert.ok(
+      await createUser(
         parseCreateUserArgs(["-u", "admin", "-p", "secret", "--admin"]),
       ),
     );

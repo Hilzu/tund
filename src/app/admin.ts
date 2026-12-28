@@ -8,6 +8,7 @@ import {
   type UserMiddlewareVariables,
 } from "../middleware/session-middleware.ts";
 import { dateToISODateString } from "../service/date.ts";
+import { passwordWorkGuard } from "../service/login-guard.ts";
 import {
   AdminUsers,
   AdminProjects,
@@ -43,7 +44,7 @@ const CodeForm = z.object({
 const renderUsers = (
   c: Context<AdminEnv>,
   props: Partial<Omit<AdminUsersProps, "users">>,
-  status: 200 | 400 | 409 = 200,
+  status: 200 | 400 | 409 | 429 = 200,
 ) =>
   c.html(
     AdminUsers({
@@ -54,11 +55,23 @@ const renderUsers = (
     status,
   );
 
+const getNamedProjects = () => {
+  const projects = getProjects();
+  const byName = Map.groupBy(projects, (project) => project.name);
+  return projects.map((project) => ({
+    ...project,
+    name:
+      (byName.get(project.name)?.length ?? 0) > 1 ?
+        `${project.name} (#${String(project.projectID)})`
+      : project.name,
+  }));
+};
+
 const renderProjects = (
   c: Context<AdminEnv>,
   props: Omit<AdminProjectsProps, "projects">,
   status: 200 | 400 = 200,
-) => c.html(AdminProjects({ projects: getProjects(), ...props }), status);
+) => c.html(AdminProjects({ projects: getNamedProjects(), ...props }), status);
 
 const renderCodes = (
   c: Context<AdminEnv>,
@@ -69,11 +82,18 @@ const renderCodes = (
     projectID?: string | undefined;
   },
   status: 200 | 400 | 409 = 200,
-) =>
-  c.html(
+) => {
+  const projects = getNamedProjects();
+  const names = new Map(
+    projects.map(({ projectID, name }) => [projectID, name]),
+  );
+  return c.html(
     AdminCodes({
-      codes: getManagementCodes(),
-      projectOptions: getProjects()
+      codes: getManagementCodes().map((code) => ({
+        ...code,
+        projectName: names.get(code.projectID) ?? code.projectName,
+      })),
+      projectOptions: projects
         .filter((project) => project.isActive)
         .map(({ projectID, name }) => ({
           value: String(projectID),
@@ -84,6 +104,7 @@ const renderCodes = (
     }),
     status,
   );
+};
 
 adminApp.use("*", userRequired, async (c, next) => {
   if (!c.get("user").isAdmin) return c.text("Ei käyttöoikeutta", 403);
@@ -127,7 +148,20 @@ adminApp.post("/users", async (c) => {
       400,
     );
   }
-  if (!createUser(result.data)) {
+  const attempt = await passwordWorkGuard.run(() => createUser(result.data));
+  if (attempt.limited) {
+    c.header("Retry-After", String(attempt.retryAfter));
+    return renderUsers(
+      c,
+      {
+        ...fields,
+        error:
+          "Liian monta samanaikaista pyyntöä. Yritä hetken kuluttua uudelleen.",
+      },
+      429,
+    );
+  }
+  if (!attempt.value) {
     return renderUsers(
       c,
       {

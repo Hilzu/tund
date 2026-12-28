@@ -42,7 +42,7 @@ export const getCodes = () => {
 export const getManagementCodes = () =>
   sql.all`
     SELECT c.code_id AS codeID, c.code_text AS codeText, c.label,
-      p.name AS projectName, c.is_active AS isActive
+      p.customer_id AS projectID, p.name AS projectName, c.is_active AS isActive
     FROM code c
     JOIN customer p ON p.customer_id = c.customer_id
     ORDER BY p.name, p.customer_id, c.code_text
@@ -51,6 +51,7 @@ export const getManagementCodes = () =>
       codeID: number;
       codeText: string;
       label: string | null;
+      projectID: number;
       projectName: string;
     }),
     isActive: row.isActive === 1,

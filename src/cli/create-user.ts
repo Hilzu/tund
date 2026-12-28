@@ -42,12 +42,12 @@ export const parseCreateUserArgs = (
   };
 };
 
-const main = () => {
+const main = async () => {
   const userCreate = parseCreateUserArgs(process.argv.slice(2));
-  if (!createUser(userCreate)) {
+  if (!(await createUser(userCreate))) {
     throw new Error(`User "${userCreate.username}" already exists.`);
   }
   logger.info(`User "${userCreate.username}" created successfully.`);
 };
 
-if (import.meta.main) main();
+if (import.meta.main) await main();

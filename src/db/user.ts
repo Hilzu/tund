@@ -1,4 +1,4 @@
-import { hashPassword, verifyPassword } from "../service/password.ts";
+import { hashPasswordAsync, verifyPassword } from "../service/password.ts";
 import { sql } from "./db.ts";
 
 export interface User {
@@ -19,17 +19,18 @@ export const getUsers = () =>
     ORDER BY username
   `.map((row) => toUser(row as UserRow));
 
-export const createUser = (
+export const createUser = async (
   userCreate: Omit<User, "userID" | "isAdmin"> & {
     password: string;
     isAdmin?: boolean;
   },
-): boolean => {
+): Promise<boolean> => {
+  const passwordHash = await hashPasswordAsync(userCreate.password);
   const { changes } = sql.run`
     INSERT INTO app_user (username, password_hash, start_date, is_admin)
     VALUES (
       ${userCreate.username},
-      ${hashPassword(userCreate.password)},
+      ${passwordHash},
       ${userCreate.startDate},
       ${Number(userCreate.isAdmin ?? false)}
     )
