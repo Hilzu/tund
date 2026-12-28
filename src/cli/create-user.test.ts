@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { before, beforeEach, describe, it } from "node:test";
 import { initializeTestDatabase, resetTestDatabase } from "../test/database.ts";
 import { sql } from "../db/db.ts";
-import { createUser } from "../db/user.ts";
+import { createUser, getUserByID } from "../db/user.ts";
 import { parseCreateUserArgs } from "./create-user.ts";
 
 await describe("create-user CLI", async () => {
@@ -15,7 +15,12 @@ await describe("create-user CLI", async () => {
         ["-u", "alice", "-p", "secret"],
         new Date(2026, 0, 2, 23, 30),
       ),
-      { username: "alice", password: "secret", startDate: "2026-01-02" },
+      {
+        username: "alice",
+        password: "secret",
+        startDate: "2026-01-02",
+        isAdmin: false,
+      },
     );
   });
 
@@ -64,5 +69,16 @@ await describe("create-user CLI", async () => {
     ` as { username: string; startDate: string } | undefined;
     assert.match(user?.startDate ?? "", /^\d{4}-\d{2}-\d{2}$/);
     assert.equal(user?.username, "alice");
+  });
+
+  await it("creates an administrator only when requested", () => {
+    assert.ok(createUser(parseCreateUserArgs(["-u", "alice", "-p", "secret"])));
+    assert.ok(
+      createUser(
+        parseCreateUserArgs(["-u", "admin", "-p", "secret", "--admin"]),
+      ),
+    );
+    assert.equal(getUserByID(1)?.isAdmin, false);
+    assert.equal(getUserByID(2)?.isAdmin, true);
   });
 });

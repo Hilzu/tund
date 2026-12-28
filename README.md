@@ -43,11 +43,11 @@ SQLite through Node.js's built-in `node:sqlite`. There is no build step.
 3. Put a reverse proxy that terminates TLS in front of port 8863. Session
    cookies are marked `Secure` when `ORIGIN` uses `https:`.
 
-4. Create a user and the hour codes (see below), running the commands inside
-   the `web` container:
+4. Create the first administrator inside the `web` container. Sign in with
+   that account and open **Hallinta** to add users, projects, and billing codes:
 
    ```sh
-   docker compose exec web node src/cli/create-user.ts --username alice --password 'change-me'
+   docker compose exec web node src/cli/create-user.ts --username admin --password 'change-me' --admin
    ```
 
 ## Health and deployed version
@@ -103,27 +103,25 @@ pnpm dev
 The application is then at <http://localhost:8863>. The database is created at
 `resources/database/db.sqlite` and migrated on startup.
 
-## Users and hour codes
+## Managing users, projects, and billing codes
 
-There is no admin interface yet. Users are created with a command-line script,
-and customers and hour codes are added with SQL. The application creates and
-migrates the database when it starts, so start it once before running these
-commands.
-
-Create a user. `--start-date` (`YYYY-MM-DD`) is the first month the user can
-select and defaults to today:
+Start the application once to create or migrate the database, then create an
+administrator with the `--admin` flag:
 
 ```sh
-pnpm cli:create-user --username alice --password 'change-me' --start-date 2026-01-01
+pnpm cli:create-user --username admin --password 'change-me' --admin
 ```
 
-Add a customer and its hour codes. Every hour code belongs to a customer and is
-shown to all users. `created_by` is the `user_id` of an existing user:
+Sign in as the administrator and open **Hallinta** (Management) from the home
+page. Use the separate tabs to view existing users, projects, and billing
+codes and add new ones. Users created here have standard access. Existing
+accounts keep standard access. The user's start date sets the first month
+they can select. The CLI can also create standard users: omit `--admin` and
+optionally pass `--start-date YYYY-MM-DD` (defaults to today).
 
-```sh
-pnpm cli:run-sql --command "INSERT INTO customer (created_by, name) VALUES (1, 'Example customer') RETURNING customer_id"
-pnpm cli:run-sql --command "INSERT INTO code (created_by, customer_id, code_text, label) VALUES (1, 1, 'DEV', 'Development') RETURNING code_id"
-```
+Each billing code belongs to one project and is available to all users for
+time tracking. Projects use the existing `customer` table, so existing
+customers and codes remain available without re-entering them.
 
 `cli:run-sql --file <path>` runs the statements in a SQL file instead. In the
 Docker containers, run the scripts with `node src/cli/run-sql.ts` instead of

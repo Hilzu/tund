@@ -10,10 +10,12 @@ interface FieldProps {
 }
 
 export interface FormInputProps extends FieldProps {
-  type: "date" | "number" | "text";
+  type: "date" | "number" | "password" | "text";
   value?: string | undefined;
   placeholder?: string | undefined;
   step?: string | undefined;
+  required?: boolean | undefined;
+  autocomplete?: string | undefined;
 }
 
 export interface SelectOption {
@@ -58,6 +60,8 @@ export const FormInput = (props: FormInputProps) => (
       class={classNames("form-input", props.inputClass)}
       placeholder={props.placeholder}
       step={props.step}
+      required={props.required}
+      autocomplete={props.autocomplete}
       {...errorAttributes(props.id, props.errors)}
     />
     <FieldErrors id={props.id} errors={props.errors} />

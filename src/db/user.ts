@@ -5,19 +5,37 @@ export interface User {
   userID: number;
   username: string;
   startDate: string;
+  isAdmin: boolean;
 }
 
+type UserRow = Omit<User, "isAdmin"> & { isAdmin: number };
+
+const toUser = (row: UserRow): User => ({ ...row, isAdmin: row.isAdmin === 1 });
+
+export const getUsers = () =>
+  sql.all`
+    SELECT user_id AS userID, username, start_date AS startDate, is_admin AS isAdmin
+    FROM app_user
+    ORDER BY username
+  `.map((row) => toUser(row as UserRow));
+
 export const createUser = (
-  userCreate: Omit<User, "userID"> & { password: string },
-): void => {
-  sql.run`
-    INSERT INTO app_user (username, password_hash, start_date)
+  userCreate: Omit<User, "userID" | "isAdmin"> & {
+    password: string;
+    isAdmin?: boolean;
+  },
+): boolean => {
+  const { changes } = sql.run`
+    INSERT INTO app_user (username, password_hash, start_date, is_admin)
     VALUES (
       ${userCreate.username},
       ${hashPassword(userCreate.password)},
-      ${userCreate.startDate}
+      ${userCreate.startDate},
+      ${Number(userCreate.isAdmin ?? false)}
     )
+    ON CONFLICT(username) DO NOTHING
   `;
+  return Boolean(changes);
 };
 
 export const validateUserCredentials = async (
@@ -40,9 +58,10 @@ export const validateUserCredentials = async (
 };
 
 export const getUserByID = (userID: number): User | undefined => {
-  return sql.get`
-    SELECT user_id AS userID, username, start_date AS startDate
+  const row = sql.get`
+    SELECT user_id AS userID, username, start_date AS startDate, is_admin AS isAdmin
     FROM app_user
     WHERE user_id = ${userID}
-  ` as User | undefined;
+  ` as UserRow | undefined;
+  return row && toUser(row);
 };

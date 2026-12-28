@@ -85,6 +85,136 @@ await describe("web application", async () => {
     insertTestCode({ codeID: 10, codeText: "PROJECT", label: "Project work" });
   });
 
+  await it("requires an admin session for the management page and every write", async () => {
+    const cookie = await login();
+    assert.doesNotMatch(
+      await (await app.request("/", { headers: { cookie } })).text(),
+      /href="\/admin"/,
+    );
+    assert.equal(
+      (await app.request("/admin")).headers.get("location"),
+      "/login",
+    );
+    assert.equal(
+      (await app.request("/admin", { headers: { cookie } })).status,
+      403,
+    );
+    for (const resource of ["users", "projects", "codes"]) {
+      const path = `/admin/${resource}`;
+      assert.equal((await app.request(path)).headers.get("location"), "/login");
+      assert.equal(
+        (await app.request(path, { headers: { cookie } })).status,
+        403,
+      );
+      assert.equal(
+        (await postForm(path, {})).headers.get("location"),
+        "/login",
+      );
+      assert.equal((await postForm(path, {}, cookie)).status, 403);
+    }
+
+    sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
+    assert.equal(
+      (
+        await postForm(
+          "/admin/projects",
+          { name: "Blocked" },
+          cookie,
+          "https://example.com",
+        )
+      ).status,
+      403,
+    );
+  });
+
+  await it("creates a regular user with working credentials and rejects duplicate usernames", async () => {
+    sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
+    const cookie = await login();
+    const fields = {
+      username: "charlie",
+      password: "initial password",
+      startDate: "2026-08-01",
+      isAdmin: "true",
+    };
+    const invalid = await postForm(
+      "/admin/users",
+      { ...fields, startDate: "2026-02-30" },
+      cookie,
+    );
+    assert.equal(invalid.status, 400);
+    assert.doesNotMatch(await invalid.text(), /initial password/);
+
+    const created = await postForm("/admin/users", fields, cookie);
+    assert.equal(created.status, 303);
+    assert.equal(created.headers.get("location"), "/admin/users?created=1");
+    const session = await login(fields.username, fields.password);
+    assert.equal(
+      (await app.request("/admin", { headers: { cookie: session } })).status,
+      403,
+    );
+    assert.equal(
+      sql.get`SELECT start_date FROM app_user WHERE username = 'charlie'`
+        ?.start_date,
+      fields.startDate,
+    );
+    assert.equal(
+      (
+        await postForm(
+          "/admin/users",
+          { ...fields, username: "CHARLIE" },
+          cookie,
+        )
+      ).status,
+      409,
+    );
+  });
+
+  await it("creates billing codes under active projects with uniqueness scoped to the project", async () => {
+    sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
+    const cookie = await login();
+    assert.equal(
+      (await postForm("/admin/projects", { name: "  " }, cookie)).status,
+      400,
+    );
+    assert.equal(
+      (await postForm("/admin/projects", { name: "New project" }, cookie))
+        .status,
+      303,
+    );
+    const project = sql.get`SELECT customer_id, created_by FROM customer WHERE name = 'New project'`;
+    assert.equal(typeof project?.customer_id, "number");
+    assert.equal(project?.created_by, 1);
+    const fields = {
+      codeText: "PROJECT",
+      label: "",
+      projectID: String(project.customer_id),
+    };
+    assert.equal((await postForm("/admin/codes", fields, cookie)).status, 303);
+    assert.equal((await postForm("/admin/codes", fields, cookie)).status, 409);
+    assert.equal(
+      (await postForm("/admin/codes", { ...fields, projectID: "999" }, cookie))
+        .status,
+      400,
+    );
+    sql.run`UPDATE customer SET is_active = 0 WHERE customer_id = 10`;
+    assert.equal(
+      (
+        await postForm(
+          "/admin/codes",
+          { ...fields, codeText: "NEW", projectID: "10" },
+          cookie,
+        )
+      ).status,
+      400,
+    );
+    const code = sql.get`
+      SELECT label, created_by FROM code
+      WHERE customer_id = ${fields.projectID} AND code_text = ${fields.codeText}
+    `;
+    assert.equal(code?.label, "PROJECT");
+    assert.equal(code.created_by, 1);
+  });
+
   await it("redirects anonymous users away from protected pages", async () => {
     const timeEntryResponse = await app.request("/time-entry");
     assert.equal(timeEntryResponse.status, 302);

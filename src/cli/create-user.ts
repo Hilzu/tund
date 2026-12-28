@@ -8,6 +8,7 @@ export interface CreateUserArgs {
   username: string;
   password: string;
   startDate: string;
+  isAdmin: boolean;
 }
 
 export const parseCreateUserArgs = (
@@ -20,6 +21,7 @@ export const parseCreateUserArgs = (
       username: { type: "string", short: "u" },
       password: { type: "string", short: "p" },
       "start-date": { type: "string", short: "s" },
+      admin: { type: "boolean", default: false },
     },
   });
 
@@ -32,12 +34,19 @@ export const parseCreateUserArgs = (
     throw new Error("--start-date must be a valid date in YYYY-MM-DD format");
   }
 
-  return { username: args.username, password: args.password, startDate };
+  return {
+    username: args.username,
+    password: args.password,
+    startDate,
+    isAdmin: args.admin,
+  };
 };
 
 const main = () => {
   const userCreate = parseCreateUserArgs(process.argv.slice(2));
-  createUser(userCreate);
+  if (!createUser(userCreate)) {
+    throw new Error(`User "${userCreate.username}" already exists.`);
+  }
   logger.info(`User "${userCreate.username}" created successfully.`);
 };
 
