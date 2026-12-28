@@ -74,9 +74,11 @@ await describe("database migrations", async () => {
     await migrate();
 
     assert.equal(schemaVersion(), 3);
-    assert.equal(
-      sql.get`SELECT is_admin FROM app_user WHERE user_id = 1`?.is_admin,
-      0,
+    assert.deepEqual(
+      sql.all`SELECT is_admin FROM app_user ORDER BY user_id`.map(
+        (row) => row.is_admin,
+      ),
+      [1, 1],
     );
     assert.deepEqual(
       getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => ({
@@ -114,9 +116,17 @@ await describe("database migrations", async () => {
   });
 
   await it("does nothing when the database is up to date", async () => {
+    sql.run`
+      INSERT INTO app_user (username, password_hash) VALUES ('charlie', 'x')
+    `;
     await migrate();
     assert.equal(schemaVersion(), 3);
     assert.equal(getTimeEntries({ userID: 1, month: "2026-08" }).length, 1);
+    assert.equal(
+      sql.get`SELECT is_admin FROM app_user WHERE username = 'charlie'`
+        ?.is_admin,
+      0,
+    );
   });
 
   await it("rolls back a migration that leaves foreign key violations", async () => {

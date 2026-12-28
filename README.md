@@ -43,8 +43,9 @@ SQLite through Node.js's built-in `node:sqlite`. There is no build step.
 3. Put a reverse proxy that terminates TLS in front of port 8863. Session
    cookies are marked `Secure` when `ORIGIN` uses `https:`.
 
-4. Create the first administrator inside the `web` container. Sign in with
-   that account and open **Hallinta** to add users, projects, and billing codes:
+4. On a fresh install, create the first administrator inside the `web`
+   container. Sign in with that account and open **Hallinta** to add users,
+   projects, and billing codes:
 
    ```sh
    docker compose exec web node src/cli/create-user.ts --username admin --password 'change-me' --admin
@@ -105,8 +106,9 @@ The application is then at <http://localhost:8863>. The database is created at
 
 ## Managing users, projects, and billing codes
 
-Start the application once to create or migrate the database, then create an
-administrator with the `--admin` flag:
+Start the application once to create or migrate the database. Accounts that
+already exist when the admin migration runs become administrators. On a fresh
+install, create the first administrator with the `--admin` flag:
 
 ```sh
 pnpm cli:create-user --username admin --password 'change-me' --admin
@@ -114,9 +116,9 @@ pnpm cli:create-user --username admin --password 'change-me' --admin
 
 Sign in as the administrator and open **Hallinta** (Management) from the home
 page. Use the separate tabs to view existing users, projects, and billing
-codes and add new ones. Users created here have standard access. Existing
-accounts keep standard access. The user's start date sets the first month
-they can select. The CLI can also create standard users: omit `--admin` and
+codes and add new ones. Users created here have standard access. The user's
+start date sets the first month they can select. To create standard users
+with the CLI, omit `--admin` and
 optionally pass `--start-date YYYY-MM-DD` (defaults to today).
 
 Each billing code belongs to one project and is available to all users for
