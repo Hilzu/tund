@@ -19,7 +19,7 @@ test("adds and deletes a time entry", async ({ page, loggedInUser: _ }) => {
     page.locator(".cal-day.cal-full").getByText("31", { exact: true }),
   ).toBeVisible();
 
-  await entryRow.getByRole("button").click();
+  await entryRow.getByRole("button", { name: "Poista tuntikirjaus" }).click();
   await expect(entryRow).toHaveCount(0);
   await expect(page.getByRole("row", { name: "Yhteensä" })).toContainText(
     "0 t",

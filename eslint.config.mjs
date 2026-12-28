@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import { configs as tsConfigs } from "typescript-eslint";
 import prettier from "eslint-config-prettier/flat";
 import nodePlugin from "eslint-plugin-n";
+import jsxA11y from "eslint-plugin-jsx-a11y-x";
 import globals from "globals";
 import { importX } from "eslint-plugin-import-x";
 import { defineConfig, globalIgnores } from "eslint/config";
@@ -34,13 +35,7 @@ export default defineConfig(
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
-      globals: {
-        ...globals.nodeBuiltin,
-      },
     },
-  },
-  nodePlugin.configs["flat/recommended"],
-  {
     rules: {
       "@typescript-eslint/consistent-type-exports": "error",
       "@typescript-eslint/consistent-type-imports": "error",
@@ -54,6 +49,18 @@ export default defineConfig(
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       "import-x/order": "error",
+      "no-console": "error",
+    },
+  },
+  {
+    ignores: ["public/**/*.js"],
+    extends: [nodePlugin.configs["flat/recommended"]],
+    languageOptions: {
+      globals: {
+        ...globals.nodeBuiltin,
+      },
+    },
+    rules: {
       "n/file-extension-in-import": ["error", "always"],
       // eslint-plugin-n cannot resolve the `.mjs` entry of @playwright/test
       // from TypeScript files. TypeScript still checks the import.
@@ -71,7 +78,6 @@ export default defineConfig(
         },
       ],
       "n/prefer-node-protocol": "error",
-      "no-console": "error",
     },
     settings: {
       n: {
@@ -90,6 +96,13 @@ export default defineConfig(
       globals: {
         ...globals.browser,
       },
+    },
+  },
+  {
+    files: ["src/views/**/*.tsx"],
+    extends: [jsxA11y.configs.recommended],
+    settings: {
+      "jsx-a11y-x": { attributes: { for: ["for"] } },
     },
   },
   prettier,

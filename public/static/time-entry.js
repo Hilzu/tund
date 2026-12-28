@@ -1,6 +1,14 @@
 const exportButton = document.getElementById("export-button");
 const monthSelect = document.getElementById("month-select");
 
+if (!(exportButton instanceof HTMLAnchorElement)) {
+  throw new Error("Expected an export link on the time entry page");
+}
+if (!(monthSelect instanceof HTMLSelectElement) || monthSelect.form === null) {
+  throw new Error("Expected a month selector associated with a form");
+}
+const monthForm = monthSelect.form;
+
 const syncMonthFromUrl = () => {
   const url = new URL(window.location.href);
   const monthParam = url.searchParams.get("month");
@@ -25,10 +33,12 @@ window.addEventListener("pageshow", syncMonthFromUrl);
 
 monthSelect.addEventListener("change", (event) => {
   event.preventDefault();
-  event.target.form.submit();
+  monthForm.submit();
 });
 
+/** @param {Date} d */
 const toLocalDateString = (d) => {
+  /** @param {number} n */
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };

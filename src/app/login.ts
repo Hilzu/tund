@@ -53,7 +53,7 @@ loginApp.post(
       );
     }
     c.set("login", result.data);
-    await next();
+    return next();
   },
   // A single global key bounds how many account keys can be created within a
   // window, including attempts with invented usernames.

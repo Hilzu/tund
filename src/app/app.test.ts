@@ -477,7 +477,7 @@ await describe("web application", async () => {
     assert.equal(getTimeEntries({ userID: 2, month: "2026-08" }).length, 1);
   });
 
-  await it("renders monthly totals and calendar status", async () => {
+  await it("renders totals, calendar status and an export link for the selected month", async () => {
     insertTestTimeEntry({
       userID: 1,
       codeID: 10,
@@ -493,6 +493,7 @@ await describe("web application", async () => {
     assert.equal(response.status, 200);
     assert.match(body, /7,5 t/);
     assert.match(body, /cal-day cal-full">31</);
+    assert.match(body, /href="\/export\?month=2026-08"/);
   });
 
   await it("bounds calendars across year boundaries and invalid months", async () => {
