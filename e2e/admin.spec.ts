@@ -1,5 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "./fixtures.ts";
+import { e2eDemoUser } from "../src/test/e2e-data.ts";
+import { expect, logIn, test } from "./fixtures.ts";
+
+test("lets the seeded demo account open the management pages", async ({
+  page,
+}) => {
+  await logIn(page, e2eDemoUser);
+  await page.getByRole("link", { name: "Hallinta" }).click();
+  await expect(page.getByRole("heading", { name: "Hallinta" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("row", { name: /^demo / })
+      .getByRole("cell")
+      .nth(2),
+  ).toHaveText("Ylläpitäjä");
+});
 
 test("adds a user, project and billing code through the admin page", async ({
   page,
