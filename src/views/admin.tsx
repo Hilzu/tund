@@ -49,6 +49,9 @@ const AdminPage = ({
 );
 
 export interface AdminUsersProps extends Feedback {
+  fieldErrors?:
+    | Partial<Record<"username" | "password" | "startDate", string[]>>
+    | undefined;
   users: User[];
   startDate: string;
   username?: string | undefined;
@@ -82,6 +85,7 @@ export const AdminUsers = (props: AdminUsersProps) => (
       <FormInput
         id="username"
         name="username"
+        errors={props.fieldErrors?.username}
         label="Käyttäjätunnus"
         type="text"
         value={props.username}
@@ -90,6 +94,7 @@ export const AdminUsers = (props: AdminUsersProps) => (
       <FormInput
         id="password"
         name="password"
+        errors={props.fieldErrors?.password}
         label="Salasana"
         type="password"
         autocomplete="new-password"
@@ -98,6 +103,7 @@ export const AdminUsers = (props: AdminUsersProps) => (
       <FormInput
         id="start-date"
         name="startDate"
+        errors={props.fieldErrors?.startDate}
         label="Aloituspäivä"
         type="date"
         value={props.startDate}
@@ -109,6 +115,7 @@ export const AdminUsers = (props: AdminUsersProps) => (
 );
 
 export interface AdminProjectsProps extends Feedback {
+  fieldErrors?: { name?: string[] } | undefined;
   projects: ReturnType<typeof getProjects>;
   projectName?: string | undefined;
 }
@@ -142,6 +149,7 @@ export const AdminProjects = (props: AdminProjectsProps) => (
       <FormInput
         id="project-name"
         name="name"
+        errors={props.fieldErrors?.name}
         label="Projektin nimi"
         type="text"
         value={props.projectName}
@@ -153,6 +161,8 @@ export const AdminProjects = (props: AdminProjectsProps) => (
 );
 
 export interface AdminCodesProps extends Feedback {
+  fieldErrors?:
+    Partial<Record<"projectID" | "codeText" | "label", string[]>> | undefined;
   codes: ReturnType<typeof getManagementCodes>;
   projectOptions: SelectOption[];
   codeText?: string | undefined;
@@ -196,6 +206,7 @@ export const AdminCodes = (props: AdminCodesProps) => (
         <FormSelect
           id="code-project"
           name="projectID"
+          errors={props.fieldErrors?.projectID}
           label="Projekti"
           options={[
             { value: "", label: "Valitse projekti" },
@@ -205,6 +216,7 @@ export const AdminCodes = (props: AdminCodesProps) => (
         <FormInput
           id="code-text"
           name="codeText"
+          errors={props.fieldErrors?.codeText}
           label="Tuntikoodi"
           type="text"
           value={props.codeText}
@@ -213,6 +225,7 @@ export const AdminCodes = (props: AdminCodesProps) => (
         <FormInput
           id="code-label"
           name="label"
+          errors={props.fieldErrors?.label}
           label="Tuntikoodin nimi (valinnainen)"
           type="text"
           value={props.codeLabel}

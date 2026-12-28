@@ -225,19 +225,44 @@ await describe("web application", async () => {
   await it("distinguishes projects with the same name on management tabs", async () => {
     sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
     sql.run`INSERT INTO customer (customer_id, name, created_by) VALUES (20, 'Customer 10', 1)`;
+    sql.run`INSERT INTO customer (customer_id, name, created_by) VALUES (30, 'Customer 10 (#10)', 1)`;
     const cookie = await login();
     const projects = await app.request("/admin/projects", {
       headers: { cookie },
     });
     const projectList = await projects.text();
-    assert.match(projectList, /<td>Customer 10 \(#10\)<\/td>/);
+    assert.match(projectList, /<td>Customer 10 \(#10\) \(#10\)<\/td>/);
     assert.match(projectList, /<td>Customer 10 \(#20\)<\/td>/);
 
     const codes = await app.request("/admin/codes", { headers: { cookie } });
     const codeList = await codes.text();
-    assert.match(codeList, /<td>Customer 10 \(#10\)<\/td>/);
-    assert.match(codeList, /<option value="10">Customer 10 \(#10\)<\/option>/);
+    assert.match(codeList, /<td>Customer 10 \(#10\) \(#10\)<\/td>/);
+    assert.match(
+      codeList,
+      /<option value="10">Customer 10 \(#10\) \(#10\)<\/option>/,
+    );
     assert.match(codeList, /<option value="20">Customer 10 \(#20\)<\/option>/);
+    assert.match(codeList, /<option value="30">Customer 10 \(#10\)<\/option>/);
+  });
+
+  await it("links admin validation errors to the invalid form control", async () => {
+    sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
+    const cookie = await login();
+    const invalid = await postForm(
+      "/admin/codes",
+      { projectID: "", codeText: "DEV", label: "" },
+      cookie,
+    );
+    assert.equal(invalid.status, 400);
+    const invalidBody = await invalid.text();
+    assert.match(
+      invalidBody,
+      /<select[^>]+id="code-project"[^>]+aria-invalid="true"[^>]+aria-describedby="code-project-error"/,
+    );
+    assert.match(
+      invalidBody,
+      /<small id="code-project-error">Valitse aktiivinen projekti\.<\/small>/,
+    );
   });
 
   await it("redirects anonymous users away from protected pages", async () => {

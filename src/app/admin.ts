@@ -34,7 +34,7 @@ const ProjectForm = z.object({ name: z.string().trim().min(1).max(256) });
 const CodeForm = z.object({
   projectID: z
     .string()
-    .regex(/^\d+$/)
+    .regex(/^\d+$/, "Valitse aktiivinen projekti")
     .transform(Number)
     .pipe(z.int().positive()),
   codeText: z.string().trim().min(1).max(256),
@@ -58,13 +58,15 @@ const renderUsers = (
 const getNamedProjects = () => {
   const projects = getProjects();
   const byName = Map.groupBy(projects, (project) => project.name);
-  return projects.map((project) => ({
-    ...project,
-    name:
-      (byName.get(project.name)?.length ?? 0) > 1 ?
-        `${project.name} (#${String(project.projectID)})`
-      : project.name,
-  }));
+  const taken = new Set(byName.keys());
+  return projects.map((project) => {
+    if (byName.get(project.name)?.length === 1) return project;
+    const suffix = ` (#${String(project.projectID)})`;
+    let name = project.name + suffix;
+    while (taken.has(name)) name += suffix;
+    taken.add(name);
+    return { ...project, name };
+  });
 };
 
 const renderProjects = (
@@ -144,6 +146,7 @@ adminApp.post("/users", async (c) => {
       {
         ...fields,
         error: "Tarkista käyttäjätunnus, salasana ja aloituspäivä.",
+        fieldErrors: z.flattenError(result.error).fieldErrors,
       },
       400,
     );
@@ -166,7 +169,7 @@ adminApp.post("/users", async (c) => {
       c,
       {
         ...fields,
-        error: "Käyttäjätunnus on jo käytössä.",
+        fieldErrors: { username: ["Käyttäjätunnus on jo käytössä"] },
       },
       409,
     );
@@ -182,7 +185,7 @@ adminApp.post("/projects", async (c) => {
       c,
       {
         projectName: formValue(body.name)?.slice(0, 256),
-        error: "Anna projektin nimi (enintään 256 merkkiä).",
+        fieldErrors: { name: ["Anna projektin nimi (enintään 256 merkkiä)"] },
       },
       400,
     );
@@ -205,6 +208,7 @@ adminApp.post("/codes", async (c) => {
       {
         ...fields,
         error: "Tarkista projekti, tuntikoodi ja nimi.",
+        fieldErrors: z.flattenError(result.error).fieldErrors,
       },
       400,
     );
@@ -219,7 +223,10 @@ adminApp.post("/codes", async (c) => {
   if (outcome === "missing-project") {
     return renderCodes(
       c,
-      { ...fields, error: "Valitse aktiivinen projekti." },
+      {
+        ...fields,
+        fieldErrors: { projectID: ["Valitse aktiivinen projekti"] },
+      },
       400,
     );
   }
@@ -228,7 +235,9 @@ adminApp.post("/codes", async (c) => {
       c,
       {
         ...fields,
-        error: "Tuntikoodi on jo käytössä tässä projektissa.",
+        fieldErrors: {
+          codeText: ["Tuntikoodi on jo käytössä tässä projektissa"],
+        },
       },
       409,
     );
