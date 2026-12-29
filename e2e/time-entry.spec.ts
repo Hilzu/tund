@@ -3,14 +3,15 @@ import { expect, test } from "./fixtures.ts";
 test("adds and deletes a time entry", async ({ page, loggedInUser: _ }) => {
   await page.goto("/time-entry?month=2026-08");
   await page.getByLabel("Päivämäärä").fill("2026-08-31");
-  await page.getByLabel("Tuntikoodi").selectOption({ label: "Project work" });
+  const code = "#1 Customer 1: PROJECT (Project work)";
+  await page.getByLabel("Tuntikoodi").selectOption({ label: code });
   await page.getByLabel("Tunnit").fill("7.5");
   await page.getByLabel("Kuvaus").fill("Sprint planning");
   await page.getByRole("button", { name: "Lisää" }).click();
 
   await expect(page).toHaveURL("/time-entry?month=2026-08");
   const entryRow = page.getByRole("row", { name: /Sprint planning/ });
-  await expect(entryRow).toContainText("Project work");
+  await expect(entryRow).toContainText(code);
   await expect(entryRow).toContainText("7,5");
   await expect(page.getByRole("row", { name: "Yhteensä" })).toContainText(
     "7,5 t",

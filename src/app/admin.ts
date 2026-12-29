@@ -8,6 +8,7 @@ import {
   type UserMiddlewareVariables,
 } from "../middleware/session-middleware.ts";
 import { dateToISODateString } from "../service/date.ts";
+import { formatProject } from "../service/format.ts";
 import { passwordWorkGuard } from "../service/login-guard.ts";
 import {
   AdminUsers,
@@ -49,9 +50,9 @@ const ProjectForm = z.object({ name: z.string().trim().min(1).max(256) });
 const CodeForm = z.object({
   projectID: z
     .string()
-    .regex(/^\d+$/, "Valitse aktiivinen projekti")
+    .regex(/^-?\d+$/, "Valitse aktiivinen projekti")
     .transform(Number)
-    .pipe(z.int().positive()),
+    .pipe(z.int({ error: "Valitse aktiivinen projekti" })),
   codeText: z.string().trim().min(1).max(256),
   label: z.string().trim().max(256),
 });
@@ -70,25 +71,21 @@ const renderUsers = (
     status,
   );
 
-const getNamedProjects = () => {
-  const projects = getProjects();
-  const byName = Map.groupBy(projects, (project) => project.name);
-  const taken = new Set(byName.keys());
-  return projects.map((project) => {
-    if (byName.get(project.name)?.length === 1) return project;
-    const suffix = ` (#${String(project.projectID)})`;
-    let name = project.name + suffix;
-    while (taken.has(name)) name += suffix;
-    taken.add(name);
-    return { ...project, name };
-  });
-};
-
 const renderProjects = (
   c: Context<AdminEnv>,
   props: Omit<AdminProjectsProps, "projects">,
   status: 200 | 400 = 200,
-) => c.html(AdminProjects({ projects: getNamedProjects(), ...props }), status);
+) =>
+  c.html(
+    AdminProjects({
+      projects: getProjects().map((project) => ({
+        ...project,
+        name: formatProject(project.projectID, project.name),
+      })),
+      ...props,
+    }),
+    status,
+  );
 
 const renderCodes = (
   c: Context<AdminEnv>,
@@ -100,21 +97,17 @@ const renderCodes = (
   },
   status: 200 | 400 | 409 = 200,
 ) => {
-  const projects = getNamedProjects();
-  const names = new Map(
-    projects.map(({ projectID, name }) => [projectID, name]),
-  );
   return c.html(
     AdminCodes({
       codes: getManagementCodes().map((code) => ({
         ...code,
-        projectName: names.get(code.projectID) ?? code.projectName,
+        projectName: formatProject(code.projectID, code.projectName),
       })),
-      projectOptions: projects
+      projectOptions: getProjects()
         .filter((project) => project.isActive)
         .map(({ projectID, name }) => ({
           value: String(projectID),
-          label: name,
+          label: formatProject(projectID, name),
           selected: String(projectID) === selectedProjectID,
         })),
       ...props,
@@ -213,7 +206,7 @@ adminApp.post("/codes", async (c) => {
   const body = await c.req.parseBody();
   const result = CodeForm.safeParse(body);
   const fields = {
-    projectID: formValue(body.projectID)?.slice(0, 16),
+    projectID: formValue(body.projectID)?.slice(0, 17),
     codeText: formValue(body.codeText)?.slice(0, 256),
     codeLabel: formValue(body.label)?.slice(0, 256),
   };

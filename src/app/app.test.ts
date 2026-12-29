@@ -250,18 +250,36 @@ await describe("web application", async () => {
       headers: { cookie },
     });
     const projectList = await projects.text();
-    assert.match(projectList, /<td>Customer 10 \(#10\) \(#10\)<\/td>/);
-    assert.match(projectList, /<td>Customer 10 \(#20\)<\/td>/);
+    assert.match(projectList, /<td>#10 Customer 10<\/td>/);
+    assert.match(projectList, /<td>#20 Customer 10<\/td>/);
 
     const codes = await app.request("/admin/codes", { headers: { cookie } });
     const codeList = await codes.text();
-    assert.match(codeList, /<td>Customer 10 \(#10\) \(#10\)<\/td>/);
+    assert.match(codeList, /<td>#10 Customer 10<\/td>/);
+    assert.match(codeList, /<option value="10">#10 Customer 10<\/option>/);
+    assert.match(codeList, /<option value="20">#20 Customer 10<\/option>/);
     assert.match(
       codeList,
-      /<option value="10">Customer 10 \(#10\) \(#10\)<\/option>/,
+      /<option value="30">#30 Customer 10 \(#10\)<\/option>/,
     );
-    assert.match(codeList, /<option value="20">Customer 10 \(#20\)<\/option>/);
-    assert.match(codeList, /<option value="30">Customer 10 \(#10\)<\/option>/);
+  });
+
+  await it("accepts existing projects with nonpositive IDs", async () => {
+    sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
+    sql.run`INSERT INTO customer (customer_id, name, created_by)
+      VALUES (-1, 'Imported project', 1), (0, 'Legacy project', 1)`;
+    const cookie = await login();
+    for (const projectID of ["-1", "0"]) {
+      const response = await postForm(
+        "/admin/codes",
+        { projectID, codeText: "DEV", label: "" },
+        cookie,
+      );
+      assert.equal(response.status, 303);
+      assert.ok(sql.get`
+        SELECT 1 FROM code WHERE customer_id = ${Number(projectID)} AND code_text = 'DEV'
+      `);
+    }
   });
 
   await it("links admin validation errors to the invalid form control", async () => {
@@ -652,9 +670,32 @@ await describe("web application", async () => {
       body,
       /<small id="hours-error">Vähintään 0.1 tuntia.<\/small>/,
     );
-    assert.match(body, /<option value="11">Admin<\/option>/);
-    assert.match(body, /<option value="10" selected="">Project work<\/option>/);
+    assert.match(
+      body,
+      /<option value="11">#11 Customer 11: ADMIN \(Admin\)<\/option>/,
+    );
+    assert.match(
+      body,
+      /<option value="10" selected="">#10 Customer 10: PROJECT \(Project work\)<\/option>/,
+    );
     assert.match(body, /<script type="module" src="\/static\/time-entry\.js">/);
+  });
+
+  await it("rejects a missing or unknown billing code before writing entries", async () => {
+    const cookie = await login();
+    for (const codeID of ["", "999"]) {
+      const response = await postForm(
+        "/time-entry?month=2026-08",
+        { ...validTimeEntry, codeID },
+        cookie,
+      );
+      assert.equal(response.status, 400);
+      assert.match(
+        await response.text(),
+        /<small id="code-id-error">Valitse tuntikoodi\.<\/small>/,
+      );
+    }
+    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
   });
 
   await it("does not delete another user's entry", async () => {
@@ -725,7 +766,10 @@ await describe("web application", async () => {
     }
   });
 
-  await it("exports only the authenticated user's entries", async () => {
+  await it("keeps identical billing codes from same-named projects separate in the page and export", async () => {
+    insertTestCode({ codeID: 11, codeText: "PROJECT", label: "" });
+    sql.run`UPDATE customer SET name = 'Customer 10' WHERE customer_id = 11`;
+    sql.run`UPDATE code SET label = NULL WHERE code_id = 10`;
     insertTestTimeEntry({
       userID: 1,
       codeID: 10,
@@ -735,9 +779,15 @@ await describe("web application", async () => {
     });
     insertTestTimeEntry({
       userID: 1,
-      codeID: 10,
+      codeID: 11,
       entryDate: "2026-08-03",
       minutes: 60,
+    });
+    insertTestTimeEntry({
+      userID: 1,
+      codeID: 11,
+      entryDate: "2026-08-04",
+      minutes: 120,
     });
     insertTestTimeEntry({
       userID: 2,
@@ -746,6 +796,21 @@ await describe("web application", async () => {
       minutes: 240,
     });
     const cookie = await login();
+    const page = await app.request("/time-entry?month=2026-08", {
+      headers: { cookie },
+    });
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /<option value="10">#10 Customer 10: PROJECT<\/option>/);
+    assert.match(html, /<option value="11">#11 Customer 10: PROJECT<\/option>/);
+    assert.match(html, /<td>#10 Customer 10: PROJECT<\/td><td>1,5 t<\/td>/);
+    assert.match(html, /<td>#11 Customer 10: PROJECT<\/td><td>3 t<\/td>/);
+    assert.match(
+      html,
+      /<td>#10 Customer 10: PROJECT<\/td><td>1,5<\/td><td>Sprint review<\/td>/,
+    );
+    assert.match(html, /<td>#11 Customer 10: PROJECT<\/td><td>2<\/td>/);
+
     const response = await app.request("/export?month=2026-08", {
       headers: { cookie },
     });
@@ -767,9 +832,17 @@ await describe("web application", async () => {
       {
         sheet: "Tunnit",
         data: [
-          ["Päivämäärä", "Tunnit", "Tuntikoodi", "Kuvaus"],
-          ["03.08.2026", 1, "PROJECT", null],
-          ["31.08.2026", 1.5, "PROJECT", "Sprint review"],
+          [
+            "Päivämäärä",
+            "Tunnit",
+            "Tuntikoodi",
+            "Kuvaus",
+            "Projekti",
+            "Projektin tunniste",
+          ],
+          ["03.08.2026", 1, "PROJECT", null, "Customer 10", "11"],
+          ["04.08.2026", 2, "PROJECT", null, "Customer 10", "11"],
+          ["31.08.2026", 1.5, "PROJECT", "Sprint review", "Customer 10", "10"],
         ],
       },
     ]);

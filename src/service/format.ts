@@ -7,6 +7,9 @@ export const formatHours = (hours: number): string => {
   return hourFormat.format(hours);
 };
 
+export const formatProject = (projectID: number, projectName: string): string =>
+  `#${String(projectID)} ${projectName}`;
+
 const mediumDateFormat = new Intl.DateTimeFormat("fi-FI", {
   year: "numeric",
   month: "short",

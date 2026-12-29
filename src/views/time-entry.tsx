@@ -17,7 +17,7 @@ export interface TimeEntryPageProps {
     hours: FormInputProps;
     description: FormInputProps;
   };
-  hoursByCode: readonly { codeText: string; hours: string }[];
+  hoursByCode: readonly { codeLabel: string; hours: string }[];
   totalHours: string;
   calendarItems: readonly { date: number; className: string }[];
   timeEntries: readonly {
@@ -57,9 +57,9 @@ export const TimeEntryPage = ({
         </div>
         <div>
           <table>
-            {hoursByCode.map(({ codeText, hours }) => (
+            {hoursByCode.map(({ codeLabel, hours }) => (
               <tr>
-                <td>{codeText}</td>
+                <td>{codeLabel}</td>
                 <td>{hours} t</td>
               </tr>
             ))}

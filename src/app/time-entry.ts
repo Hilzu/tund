@@ -13,8 +13,12 @@ import {
   type TimeEntry,
   upsertTimeEntry,
 } from "../db/time-entry.ts";
-import { getCodes } from "../db/code.ts";
-import { formatDateMedium, formatHours } from "../service/format.ts";
+import { type BillingCode, codeExists, getCodes } from "../db/code.ts";
+import {
+  formatDateMedium,
+  formatHours,
+  formatProject,
+} from "../service/format.ts";
 import {
   dateToISODateString,
   dateToISOMonthString,
@@ -96,6 +100,19 @@ const generateMonthOptions = (
   return options;
 };
 
+const formatBillingCode = ({
+  codeText,
+  label,
+  projectID,
+  projectName,
+}: BillingCode): string => {
+  const project = formatProject(projectID, projectName);
+  const name = label?.trim();
+  return name && name !== codeText ?
+      `${project}: ${codeText} (${name})`
+    : `${project}: ${codeText}`;
+};
+
 const timeEntryData = (
   c: Context<{ Variables: UserMiddlewareVariables }>,
   fieldValues?: BodyData,
@@ -106,12 +123,18 @@ const timeEntryData = (
   const { month } = QueryParams.parse(c.req.query());
   const timeEntries = getTimeEntries({ userID: user.userID, month });
 
-  const hoursByCode = Map.groupBy(timeEntries, (entry) => entry.codeText)
-    .entries()
-    .map(([codeText, entries]) => {
-      const hours = entries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
-      return { codeText, hours: formatHours(hours) };
-    })
+  const totalsByCode = new Map<number, { entry: TimeEntry; minutes: number }>();
+  for (const entry of timeEntries) {
+    const total = totalsByCode.get(entry.codeID);
+    if (total) total.minutes += entry.minutes;
+    else totalsByCode.set(entry.codeID, { entry, minutes: entry.minutes });
+  }
+  const hoursByCode = totalsByCode
+    .values()
+    .map(({ entry, minutes }) => ({
+      codeLabel: formatBillingCode(entry),
+      hours: formatHours(minutes / 60),
+    }))
     .toArray();
   const totalHours =
     timeEntries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
@@ -122,6 +145,7 @@ const timeEntryData = (
   const timeEntriesView = timeEntries.map((entry) => ({
     ...entry,
     entryDate: formatDateMedium(isoDateStringToDate(entry.entryDate)),
+    codeLabel: formatBillingCode(entry),
     hours: formatHours(entry.minutes / 60),
   }));
 
@@ -160,7 +184,7 @@ const timeEntryData = (
         label: "Tuntikoodi",
         options: codes.map((code) => ({
           value: String(code.codeID),
-          label: code.label,
+          label: formatBillingCode(code),
           selected: String(code.codeID) === selectedCodeID,
         })),
         errors: fieldErrors?.codeID?.errors,
@@ -208,7 +232,12 @@ const CreateTimeEntry = z
       (value) => (value === "" ? undefined : value),
       z.iso.date().optional(),
     ),
-    codeID: z.coerce.number().int(),
+    codeID: z
+      .string({ error: "Valitse tuntikoodi" })
+      .regex(/^-?\d+$/, "Valitse tuntikoodi")
+      .transform(Number)
+      .pipe(z.int({ error: "Valitse tuntikoodi" }))
+      .refine(codeExists, "Valitse tuntikoodi"),
     hours: z.coerce
       .number()
       .min(0.1, "Vähintään 0.1 tuntia")
