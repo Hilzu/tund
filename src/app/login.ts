@@ -4,7 +4,7 @@ import { MemoryStore, rateLimiter } from "hono-rate-limiter";
 import { validateUserCredentials } from "../db/user.ts";
 import { LoginPage } from "../views/login.tsx";
 import { createSession } from "../middleware/session-middleware.ts";
-import { createLoginGuard } from "../service/login-guard.ts";
+import { passwordWorkGuard } from "../service/login-guard.ts";
 import { formValue } from "./form.ts";
 
 const Login = z.object({
@@ -17,7 +17,6 @@ interface LoginEnv {
 }
 
 export const loginApp = new Hono<LoginEnv>();
-const loginGuard = createLoginGuard();
 const accounts = new MemoryStore<LoginEnv>();
 // Match SQLite's ASCII-only NOCASE collation for usernames.
 const accountKey = (username: string) =>
@@ -70,7 +69,7 @@ loginApp.post(
   }),
   async (c) => {
     const loginBody = c.get("login");
-    const attempt = await loginGuard.run(() =>
+    const attempt = await passwordWorkGuard.run(() =>
       validateUserCredentials(loginBody.username, loginBody.password),
     );
     if (attempt.limited) {

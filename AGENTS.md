@@ -60,10 +60,10 @@ Place new code in the layer that already owns the relevant behavior. Follow adja
 ## Browser testing
 
 - Playwright starts `pnpm e2e-server`, which runs the app with `src/test/e2e.env` on a fresh `resources/database/e2e.sqlite` seeded from `src/test/e2e-data.ts`. Locally it reuses a server that is already running on that port.
-- Import `test` and `expect` from `e2e/fixtures.ts`. The `user` fixture creates a new user for each test, and `loggedInUser` also logs that user in, so tests stay isolated when run in parallel.
+- Import `test` and `expect` from `e2e/fixtures.ts`. The `user` fixture creates a new user for each test, and `loggedInUser` also logs that user in, so tests stay isolated when run in parallel. `loggedInAdmin` logs in a new administrator for tests of the management pages.
 - Add browser tests for behavior that needs a real browser: client scripts in `public/static/`, navigation, forms and downloads. Keep request and validation details in `node:test`.
 - Prefer role and label locators, which also check that the page is accessible.
-- To inspect or try the app in a browser, start `pnpm e2e-server` in the background and use `pnpm exec playwright-cli` (see the `playwright-cli` skill). Log in as `demo` with password `demo-password`. `.playwright/cli.config.json` makes the CLI use Playwright's Chromium.
+- To inspect or try the app in a browser, start `pnpm e2e-server` in the background and use `pnpm exec playwright-cli` (see the `playwright-cli` skill). Log in as `demo` with password `demo-password`; this account is an administrator, so it can also open the management pages under `/admin`. `.playwright/cli.config.json` makes the CLI use Playwright's Chromium.
 
 ## Workflow
 

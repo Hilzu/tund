@@ -2,7 +2,7 @@ type LoginResult<T> =
   | { limited: true; retryAfter: number }
   | { limited: false; value: T | undefined };
 
-/** Bound concurrent Argon2 work without queuing more password checks. */
+/** Bound concurrent Argon2 work without queuing more password requests. */
 export const createLoginGuard = () => {
   let active = 0;
 
@@ -20,3 +20,5 @@ export const createLoginGuard = () => {
     },
   };
 };
+
+export const passwordWorkGuard = createLoginGuard();
