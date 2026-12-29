@@ -144,6 +144,25 @@ await describe("web application", async () => {
     assert.equal(invalid.status, 400);
     assert.doesNotMatch(await invalid.text(), /initial password/);
 
+    const nextYear = new Date();
+    nextYear.setFullYear(nextYear.getFullYear() + 2);
+    for (const startDate of [
+      "0026-01-01",
+      "1999-12-31",
+      `${String(nextYear.getFullYear())}-01-01`,
+    ]) {
+      const outOfRange = await postForm(
+        "/admin/users",
+        { ...fields, startDate },
+        cookie,
+      );
+      assert.equal(outOfRange.status, 400);
+      assert.match(
+        await outOfRange.text(),
+        /id="start-date-error">Aloituspäivän on oltava/,
+      );
+    }
+
     const created = await postForm("/admin/users", fields, cookie);
     assert.equal(created.status, 303);
     assert.equal(created.headers.get("location"), "/admin/users?created=1");
