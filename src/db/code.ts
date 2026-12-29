@@ -1,3 +1,4 @@
+import type { SQLOutputValue } from "node:sqlite";
 import { sql } from "./db.ts";
 
 export const createCode = ({
@@ -28,16 +29,33 @@ export const createCode = ({
     : "missing-project";
 };
 
-export const getCodes = () => {
-  return sql.all`
-    SELECT
-      code_id AS codeID,
-      code_text AS codeText,
-      label
-    FROM code
-    ORDER BY code_text
-  ` as unknown as { codeID: number; codeText: string; label: string }[];
-};
+export interface BillingCode {
+  codeID: number;
+  codeText: string;
+  label: string | null;
+  projectID: number;
+  projectName: string;
+}
+
+const readBillingCode = (row: Record<string, SQLOutputValue>): BillingCode => ({
+  codeID: row.codeID as number,
+  codeText: row.codeText as string,
+  label: row.label as string | null,
+  projectID: row.projectID as number,
+  projectName: row.projectName as string,
+});
+
+export const getCodes = () =>
+  sql.all`
+    SELECT c.code_id AS codeID, c.code_text AS codeText, c.label,
+      p.customer_id AS projectID, p.name AS projectName
+    FROM code c
+    JOIN customer p ON p.customer_id = c.customer_id
+    ORDER BY c.code_text, p.name, p.customer_id
+  `.map(readBillingCode);
+
+export const codeExists = (codeID: number): boolean =>
+  sql.get`SELECT 1 FROM code WHERE code_id = ${codeID}` !== undefined;
 
 export const getManagementCodes = () =>
   sql.all`
@@ -47,12 +65,6 @@ export const getManagementCodes = () =>
     JOIN customer p ON p.customer_id = c.customer_id
     ORDER BY p.name, p.customer_id, c.code_text
   `.map((row) => ({
-    ...(row as {
-      codeID: number;
-      codeText: string;
-      label: string | null;
-      projectID: number;
-      projectName: string;
-    }),
+    ...readBillingCode(row),
     isActive: row.isActive === 1,
   }));

@@ -88,8 +88,11 @@ await describe("database migrations", async () => {
         {
           timeEntryID: 100,
           entryDate: "2026-08-31",
+          codeID: 10,
           codeText: "PROJECT",
-          codeLabel: null,
+          label: null,
+          projectID: 1,
+          projectName: "C",
           minutes: 90,
           description: "Planning",
         },

@@ -1,10 +1,9 @@
 import { sql, transaction } from "./db.ts";
+import type { BillingCode } from "./code.ts";
 
-export interface TimeEntry {
+export interface TimeEntry extends BillingCode {
   timeEntryID: number;
   entryDate: string;
-  codeText: string;
-  codeLabel: string;
   minutes: number;
   description: string | null;
 }
@@ -19,12 +18,16 @@ export const getTimeEntries = ({ userID, month }: GetTimeEntriesParams) => {
     SELECT
       te.time_entry_id AS timeEntryID,
       te.entry_date AS entryDate,
+      c.code_id AS codeID,
       c.code_text AS codeText,
-      c.label AS codeLabel,
+      c.label,
+      p.customer_id AS projectID,
+      p.name AS projectName,
       te.minutes,
       te.description
     FROM time_entry te
     JOIN code c ON te.code_id = c.code_id
+    JOIN customer p ON p.customer_id = c.customer_id
     WHERE
       te.user_id = ${userID}
       AND te.entry_date >= ${month} || '-01'
@@ -117,24 +120,34 @@ export const deleteUserTimeEntryByID = ({
   `;
 };
 
-export const getTimeEntriesForExport = (userID: number, month: string) => {
-  return sql.iterate`
+type ExportEntry = Pick<
+  TimeEntry,
+  | "entryDate"
+  | "codeText"
+  | "minutes"
+  | "description"
+  | "projectID"
+  | "projectName"
+>;
+
+export function* getTimeEntriesForExport(userID: number, month: string) {
+  for (const row of sql.iterate`
     SELECT
       entry_date AS entryDate,
       code_text AS codeText,
       minutes,
-      description
+      description,
+      p.customer_id AS projectID,
+      p.name AS projectName
     FROM time_entry
     JOIN code ON time_entry.code_id = code.code_id
+    JOIN customer p ON p.customer_id = code.customer_id
     WHERE
       time_entry.user_id = ${userID}
       AND entry_date >= ${month} || '-01'
       AND entry_date < date(${month} || '-01', '+1 month')
     ORDER BY entry_date, time_entry_id
-  ` as unknown as {
-    entryDate: string;
-    codeText: string;
-    minutes: number;
-    description: string | null;
-  }[];
-};
+  `) {
+    yield row as ExportEntry;
+  }
+}

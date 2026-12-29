@@ -14,6 +14,8 @@ const columns = [
   { header: "Tunnit", width: 10 },
   { header: "Tuntikoodi", width: 20 },
   { header: "Kuvaus", width: 50 },
+  { header: "Projekti", width: 30 },
+  { header: "Projektin tunniste", width: 20 },
 ];
 
 export const excelExport = async (
@@ -29,6 +31,8 @@ export const excelExport = async (
       entry.minutes / 60,
       entry.codeText,
       entry.description,
+      entry.projectName,
+      String(entry.projectID),
     ]);
   }
 
