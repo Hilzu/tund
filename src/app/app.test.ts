@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { before, beforeEach, describe, it } from "node:test";
+import { before, beforeEach, describe, it, type TestContext } from "node:test";
 import readExcelFile from "read-excel-file/node";
 import { app } from "../app.ts";
 import { getTimeEntries } from "../db/time-entry.ts";
 import { logger } from "../logger.ts";
+import { passwordWorkGuard } from "../service/login-guard.ts";
 import { hashPassword } from "../service/password.ts";
 import { sql } from "../db/db.ts";
 import {
@@ -75,6 +76,17 @@ const validTimeEntry = {
   description: "Planning",
 };
 
+const captureInfoLogs = (t: TestContext, event: string) => {
+  const output = t.mock.method(logger, "info");
+  return () =>
+    output.mock.calls.flatMap(({ arguments: [message, fields] }) =>
+      message === event ? [fields] : [],
+    );
+};
+
+const captureOperations = (t: TestContext) =>
+  captureInfoLogs(t, "Application operation");
+
 await describe("web application", async () => {
   before(initializeTestDatabase);
 
@@ -127,9 +139,10 @@ await describe("web application", async () => {
     );
   });
 
-  await it("creates a regular user with working credentials and rejects duplicate usernames", async () => {
+  await it("creates a regular user with working credentials and rejects duplicate usernames", async (t) => {
     sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
     const cookie = await login();
+    const operations = captureOperations(t);
     const fields = {
       username: "charlie",
       password: "initial password",
@@ -178,11 +191,10 @@ await describe("web application", async () => {
       (await app.request("/admin", { headers: { cookie: session } })).status,
       403,
     );
-    assert.equal(
-      sql.get`SELECT start_date FROM app_user WHERE username = 'charlie'`
-        ?.start_date,
-      fields.startDate,
-    );
+    const createdUser = sql.get`
+      SELECT user_id, start_date FROM app_user WHERE username = 'charlie'
+    `;
+    assert.equal(createdUser?.start_date, fields.startDate);
     assert.equal(
       (
         await postForm(
@@ -193,20 +205,33 @@ await describe("web application", async () => {
       ).status,
       409,
     );
+    assert.deepEqual(
+      operations().filter((fields) => fields?.action !== "auth.login"),
+      [
+        {
+          action: "admin.user.create",
+          actorUserID: 1,
+          requestId: created.headers.get("X-Request-Id"),
+          targetUserID: createdUser.user_id,
+        },
+      ],
+    );
   });
 
-  await it("creates billing codes under active projects with uniqueness scoped to the project", async () => {
+  await it("creates billing codes under active projects with uniqueness scoped to the project", async (t) => {
     sql.run`UPDATE app_user SET is_admin = 1 WHERE user_id = 1`;
     const cookie = await login();
+    const operations = captureOperations(t);
     assert.equal(
       (await postForm("/admin/projects", { name: "  " }, cookie)).status,
       400,
     );
-    assert.equal(
-      (await postForm("/admin/projects", { name: "New project" }, cookie))
-        .status,
-      303,
+    const projectResponse = await postForm(
+      "/admin/projects",
+      { name: "New project" },
+      cookie,
     );
+    assert.equal(projectResponse.status, 303);
     const project = sql.get`SELECT customer_id, created_by FROM customer WHERE name = 'New project'`;
     assert.equal(typeof project?.customer_id, "number");
     assert.equal(project?.created_by, 1);
@@ -215,7 +240,8 @@ await describe("web application", async () => {
       label: "",
       projectID: String(project.customer_id),
     };
-    assert.equal((await postForm("/admin/codes", fields, cookie)).status, 303);
+    const codeResponse = await postForm("/admin/codes", fields, cookie);
+    assert.equal(codeResponse.status, 303);
     assert.equal((await postForm("/admin/codes", fields, cookie)).status, 409);
     assert.equal(
       (await postForm("/admin/codes", { ...fields, projectID: "999" }, cookie))
@@ -234,11 +260,26 @@ await describe("web application", async () => {
       400,
     );
     const code = sql.get`
-      SELECT label, created_by FROM code
+      SELECT code_id, label, created_by FROM code
       WHERE customer_id = ${fields.projectID} AND code_text = ${fields.codeText}
     `;
     assert.equal(code?.label, "PROJECT");
     assert.equal(code.created_by, 1);
+    assert.deepEqual(operations(), [
+      {
+        action: "admin.project.create",
+        actorUserID: 1,
+        requestId: projectResponse.headers.get("X-Request-Id"),
+        projectID: project.customer_id,
+      },
+      {
+        action: "admin.billing_code.create",
+        actorUserID: 1,
+        requestId: codeResponse.headers.get("X-Request-Id"),
+        projectID: project.customer_id,
+        codeID: code.code_id,
+      },
+    ]);
   });
 
   await it("distinguishes projects with the same name on management tabs", async () => {
@@ -324,7 +365,7 @@ await describe("web application", async () => {
     assert.doesNotMatch(body, /do-not-render-this/);
   });
 
-  await it("logs requests with a generated ID and without the raw URL", async (t) => {
+  await it("logs request paths and generated IDs without query strings", async (t) => {
     const output = t.mock.method(console, "log");
     const debugOutput = t.mock.method(logger, "debug");
     const response = await app.request(
@@ -340,23 +381,58 @@ await describe("web application", async () => {
       debugOutput.mock.calls[0]?.arguments[0],
       "HTTP request started",
     );
+    const debugFields = debugOutput.mock.calls[0].arguments[1];
+    assert.equal(debugFields?.path, "/not-a-route");
+    assert.doesNotMatch(JSON.stringify(debugFields), /private-query-value/);
     assert.match(response.headers.get("X-Request-Id") ?? "", /^[0-9a-f-]{36}$/);
     assert.ok(line.includes(response.headers.get("X-Request-Id") ?? ""));
     assert.match(line, /requestId=["'][0-9a-f-]{36}["']/);
+    assert.match(line, /path=["']\/not-a-route["']/);
     assert.match(line, /status=404/);
-    assert.doesNotMatch(
-      line,
-      /client-supplied-id|not-a-route|private-query-value/,
-    );
+    assert.match(line, /failureReason=['"]route_not_found['"]/);
+    assert.doesNotMatch(line, /client-supplied-id|private-query-value/);
   });
 
-  await it("does not log usernames after successful credential checks", async (t) => {
+  await it("logs the requested asset path for a 304 response", async (t) => {
+    const path = "/static/time-entry.js";
+    const initial = await app.request(path);
+    const lastModified = initial.headers.get("last-modified");
+    assert.ok(lastModified);
+    await initial.body?.cancel();
+
     const output = t.mock.method(console, "log");
+    const response = await app.request(path, {
+      headers: { "If-Modified-Since": lastModified },
+    });
+
+    assert.equal(response.status, 304);
+    const line = String(output.mock.calls[0]?.arguments[0]);
+    assert.match(line, /path=["']\/static\/time-entry\.js["'].*status=304/);
+    assert.doesNotMatch(line, /failureReason=/);
+  });
+
+  await it("logs successful sign-ins with the verified user ID and without credentials", async (t) => {
+    const output = t.mock.method(console, "log");
+    const operations = captureOperations(t);
+    const rejected = await postForm("/login", {
+      username: "alice",
+      password: "wrong password",
+    });
     const response = await postForm("/login", { username: "alice", password });
 
+    assert.equal(rejected.status, 401);
     assert.equal(response.status, 302);
-    assert.equal(output.mock.calls.length, 1);
-    assert.doesNotMatch(String(output.mock.calls[0]?.arguments[0]), /alice/);
+    assert.deepEqual(operations(), [
+      {
+        action: "auth.login",
+        actorUserID: 1,
+        requestId: response.headers.get("X-Request-Id"),
+      },
+    ]);
+    assert.doesNotMatch(
+      output.mock.calls.map(({ arguments: [line] }) => String(line)).join("\n"),
+      /alice|correct horse battery staple|wrong password|tund_sid/,
+    );
   });
 
   await it("rejects invalid credentials", async () => {
@@ -386,7 +462,8 @@ await describe("web application", async () => {
     }
   });
 
-  await it("rejects oversized bodies across routes before authentication or parsing", async () => {
+  await it("rejects oversized bodies across routes before authentication or parsing", async (t) => {
+    const requestLogs = captureInfoLogs(t, "HTTP request");
     const body = `description=${"x".repeat(20 * 1024)}`;
     for (const path of [
       "/login",
@@ -416,6 +493,10 @@ await describe("web application", async () => {
         assert.ok((await response.text()).length < 100);
       }
     }
+    assert.deepEqual(
+      new Set(requestLogs().map((entry) => entry?.failureReason)),
+      new Set(["body_too_large"]),
+    );
   });
 
   await it("rejects oversized authenticated forms without creating time entries", async () => {
@@ -432,7 +513,8 @@ await describe("web application", async () => {
     assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
   });
 
-  await it("throttles repeated login failures across username casing", async () => {
+  await it("logs account throttling separately from password work saturation", async (t) => {
+    const requestLogs = captureInfoLogs(t, "HTTP request");
     for (let i = 0; i < 10; i++) {
       const response = await postForm("/login", {
         username: "missing-account",
@@ -447,6 +529,86 @@ await describe("web application", async () => {
     assert.equal(response.status, 429);
     assert.ok(Number(response.headers.get("retry-after")) > 0);
     assert.equal(response.headers.get("set-cookie"), null);
+
+    t.mock.method(passwordWorkGuard, "run", () =>
+      Promise.resolve({ limited: true, retryAfter: 1 }),
+    );
+    const saturated = await postForm("/login", { username: "alice", password });
+    assert.equal(saturated.status, 429);
+    assert.equal(saturated.headers.get("retry-after"), "1");
+    const entries = requestLogs();
+    assert.equal(entries[0]?.failureReason, "invalid_credentials");
+    assert.deepEqual(
+      entries
+        .filter((entry) => entry?.status === 429)
+        .map((entry) => [
+          entry?.requestId,
+          entry?.failureReason,
+          entry?.actorUserID,
+        ]),
+      [
+        [response.headers.get("X-Request-Id"), "account_rate_limit", undefined],
+        [
+          saturated.headers.get("X-Request-Id"),
+          "password_work_saturated",
+          undefined,
+        ],
+      ],
+    );
+  });
+
+  await it("distinguishes admin denials, CSRF rejections, and invalid exports", async (t) => {
+    const cookie = await login("bob");
+    const requestLogs = captureInfoLogs(t, "HTTP request");
+    const forbidden = await postForm("/admin/users", {}, cookie);
+    const crossOrigin = await postForm(
+      "/admin/users",
+      {},
+      cookie,
+      "https://attacker.example",
+    );
+    const invalidExport = await app.request("/export?month=invalid", {
+      headers: { cookie },
+    });
+
+    assert.deepEqual(
+      requestLogs().map((entry) => [
+        entry?.requestId,
+        entry?.status,
+        entry?.failureReason,
+        entry?.actorUserID,
+      ]),
+      [
+        [forbidden.headers.get("X-Request-Id"), 403, "admin_required", 2],
+        [crossOrigin.headers.get("X-Request-Id"), 403, "csrf_rejected", 2],
+        [
+          invalidExport.headers.get("X-Request-Id"),
+          400,
+          "invalid_export_month",
+          2,
+        ],
+      ],
+    );
+  });
+
+  await it("correlates unexpected errors with the failed request", async (t) => {
+    const cookie = await login();
+    const requestLogs = captureInfoLogs(t, "HTTP request");
+    const errors = t.mock.method(logger, "error");
+    t.mock.method(sql, "get", () => {
+      throw new Error("storage unavailable");
+    });
+    const response = await app.request("/time-entry", { headers: { cookie } });
+
+    assert.equal(response.status, 500);
+    assert.equal(await response.text(), "Internal Server Error");
+    const requestId = response.headers.get("X-Request-Id");
+    assert.deepEqual(errors.mock.calls[0]?.arguments[2], {
+      requestId,
+      failureReason: "internal_error",
+    });
+    assert.equal(requestLogs()[0]?.requestId, requestId);
+    assert.equal(requestLogs()[0]?.failureReason, "internal_error");
   });
 
   await it("creates an authenticated session", async () => {
@@ -473,8 +635,9 @@ await describe("web application", async () => {
     assert.match(await response.text(), /Tuntikirjaukset/);
   });
 
-  await it("logs out and invalidates the server-side session", async () => {
+  await it("logs out and invalidates the server-side session", async (t) => {
     const cookie = await login();
+    const operations = captureOperations(t);
     const logoutResponse = await postForm("/logout", {}, cookie);
     assert.equal(logoutResponse.status, 302);
     assert.equal(logoutResponse.headers.get("location"), "/");
@@ -495,6 +658,15 @@ await describe("web application", async () => {
     });
     assert.equal(protectedResponse.status, 302);
     assert.equal(protectedResponse.headers.get("location"), "/login");
+    const replay = await postForm("/logout", {}, cookie);
+    assert.equal(replay.status, 302);
+    assert.deepEqual(operations(), [
+      {
+        action: "auth.logout",
+        actorUserID: 1,
+        requestId: logoutResponse.headers.get("X-Request-Id"),
+      },
+    ]);
   });
 
   await it("rejects a replayed expired session cookie", async () => {
@@ -547,8 +719,9 @@ await describe("web application", async () => {
     assert.equal(response.status, 403);
   });
 
-  await it("creates a time entry and preserves the selected month", async () => {
+  await it("creates and deletes a time entry and preserves the selected month", async (t) => {
     const cookie = await login();
+    const operations = captureOperations(t);
     const response = await postForm(
       "/time-entry?month=2026-08",
       validTimeEntry,
@@ -561,9 +734,32 @@ await describe("web application", async () => {
     assert.equal(entries.length, 1);
     assert.equal(entries[0]?.minutes, 90);
     assert.equal(entries[0].description, "Planning");
+
+    const { timeEntryID } = entries[0];
+    const deleted = await postForm(
+      "/time-entry?month=2026-08",
+      { _action: "delete", timeEntryID: String(timeEntryID) },
+      cookie,
+    );
+    assert.equal(deleted.status, 302);
+    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
+    assert.deepEqual(operations(), [
+      {
+        action: "time_entry.add",
+        actorUserID: 1,
+        requestId: response.headers.get("X-Request-Id"),
+        timeEntryID,
+      },
+      {
+        action: "time_entry.delete",
+        actorUserID: 1,
+        requestId: deleted.headers.get("X-Request-Id"),
+        timeEntryID,
+      },
+    ]);
   });
 
-  await it("repeats entries on weekdays without replacing existing entries", async () => {
+  await it("repeats entries on weekdays without replacing existing entries", async (t) => {
     insertTestTimeEntry({
       userID: 1,
       codeID: 10,
@@ -572,16 +768,15 @@ await describe("web application", async () => {
       description: validTimeEntry.description,
     });
     const cookie = await login();
-    const response = await postForm(
-      "/time-entry?month=2026-09",
-      {
-        ...validTimeEntry,
-        entryDate: "2026-08-31",
-        repeatUntil: "2026-09-06",
-        hours: "1",
-      },
-      cookie,
-    );
+    const operations = captureOperations(t);
+    const fields = {
+      ...validTimeEntry,
+      entryDate: "2026-08-31",
+      repeatUntil: "2026-09-06",
+      hours: "1",
+    };
+    const path = "/time-entry?month=2026-09";
+    const response = await postForm(path, fields, cookie);
 
     assert.equal(response.status, 302);
     assert.deepEqual(
@@ -596,6 +791,18 @@ await describe("web application", async () => {
         ["2026-09-01", 30],
       ],
     );
+    assert.equal((await postForm(path, fields, cookie)).status, 302);
+    assert.deepEqual(operations(), [
+      {
+        action: "time_entry.repeat",
+        actorUserID: 1,
+        requestId: response.headers.get("X-Request-Id"),
+        entryDate: fields.entryDate,
+        repeatUntil: fields.repeatUntil,
+        codeID: 10,
+        insertedCount: 4,
+      },
+    ]);
   });
 
   await it("returns field errors for invalid time-entry input", async (t) => {
@@ -698,7 +905,7 @@ await describe("web application", async () => {
     assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
   });
 
-  await it("does not delete another user's entry", async () => {
+  await it("does not delete another user's entry", async (t) => {
     insertTestTimeEntry({
       timeEntryID: 100,
       userID: 2,
@@ -707,6 +914,7 @@ await describe("web application", async () => {
       minutes: 60,
     });
     const cookie = await login();
+    const operations = captureOperations(t);
     const response = await postForm(
       "/time-entry?month=2026-08",
       { _action: "delete", timeEntryID: "100" },
@@ -715,6 +923,7 @@ await describe("web application", async () => {
 
     assert.equal(response.status, 302);
     assert.equal(getTimeEntries({ userID: 2, month: "2026-08" }).length, 1);
+    assert.deepEqual(operations(), []);
   });
 
   await it("renders totals, calendar status and an export link for the selected month", async () => {
@@ -766,7 +975,7 @@ await describe("web application", async () => {
     }
   });
 
-  await it("keeps identical billing codes from same-named projects separate in the page and export", async () => {
+  await it("keeps identical billing codes from same-named projects separate in the page and export", async (t) => {
     insertTestCode({ codeID: 11, codeText: "PROJECT", label: "" });
     sql.run`UPDATE customer SET name = 'Customer 10' WHERE customer_id = 11`;
     sql.run`UPDATE code SET label = NULL WHERE code_id = 10`;
@@ -811,9 +1020,11 @@ await describe("web application", async () => {
     );
     assert.match(html, /<td>#11 Customer 10: PROJECT<\/td><td>2<\/td>/);
 
-    const response = await app.request("/export?month=2026-08", {
-      headers: { cookie },
-    });
+    const operations = captureOperations(t);
+    const response = await app.request(
+      "/export?month=2026-08&secret=private-query-value",
+      { headers: { cookie } },
+    );
 
     assert.equal(response.status, 200);
     assert.equal(
@@ -844,6 +1055,14 @@ await describe("web application", async () => {
           ["04.08.2026", 2, "PROJECT", null, "Customer 10", "11"],
           ["31.08.2026", 1.5, "PROJECT", "Sprint review", "Customer 10", "10"],
         ],
+      },
+    ]);
+    assert.deepEqual(operations(), [
+      {
+        action: "time_entry.export",
+        actorUserID: 1,
+        requestId: response.headers.get("X-Request-Id"),
+        month: "2026-08",
       },
     ]);
   });

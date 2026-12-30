@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { excelExport } from "../service/excel-export.ts";
 import { userRequired } from "../middleware/session-middleware.ts";
+import { logOperation } from "./operation-log.ts";
 
 export const exportApp = new Hono();
 
@@ -12,10 +13,12 @@ exportApp.get("/", userRequired, async (c) => {
   const user = c.get("user");
   const month = c.req.query("month");
   if (!month) {
+    c.set("failureReason", "missing_export_month");
     c.status(400);
     return c.text("Month query parameter is required");
   }
   if (!monthPattern.test(month)) {
+    c.set("failureReason", "invalid_export_month");
     c.status(400);
     return c.text("Month query parameter must be in YYYY-MM format");
   }
@@ -28,5 +31,6 @@ exportApp.get("/", userRequired, async (c) => {
     "Content-Type",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   );
+  logOperation(c, "time_entry.export", user.userID, { month });
   return c.body(file);
 });

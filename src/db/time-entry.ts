@@ -59,8 +59,8 @@ export const upsertTimeEntry = ({
   entryDate,
   minutes,
   description,
-}: CreateTimeEntryParams) => {
-  sql.run`
+}: CreateTimeEntryParams): number => {
+  const row = sql.get`
     INSERT INTO time_entry (entry_date, code_id, minutes, description, user_id)
     VALUES (
       ${entryDate},
@@ -71,7 +71,12 @@ export const upsertTimeEntry = ({
     )
     ON CONFLICT (user_id, entry_date, code_id, ifnull(description, ''))
     DO UPDATE SET minutes = minutes + EXCLUDED.minutes
+    RETURNING time_entry_id AS timeEntryID
   `;
+  if (typeof row?.timeEntryID !== "number") {
+    throw new Error("Time entry upsert did not return an ID");
+  }
+  return row.timeEntryID;
 };
 
 const insertTimeEntryIfMissing = ({
@@ -80,8 +85,8 @@ const insertTimeEntryIfMissing = ({
   entryDate,
   minutes,
   description,
-}: CreateTimeEntryParams) => {
-  sql.run`
+}: CreateTimeEntryParams): boolean => {
+  const { changes } = sql.run`
     INSERT INTO time_entry (entry_date, code_id, minutes, description, user_id)
     VALUES (
       ${entryDate},
@@ -93,17 +98,19 @@ const insertTimeEntryIfMissing = ({
     ON CONFLICT (user_id, entry_date, code_id, ifnull(description, ''))
     DO NOTHING
   `;
+  return Boolean(changes);
 };
 
 // Inserts the entries in one transaction, skipping any that already exist for
 // the same user, day, code and description.
-export const insertTimeEntries = (entries: CreateTimeEntryParams[]) => {
+export const insertTimeEntries = (entries: CreateTimeEntryParams[]): number =>
   transaction(() => {
+    let insertedCount = 0;
     for (const entry of entries) {
-      insertTimeEntryIfMissing(entry);
+      if (insertTimeEntryIfMissing(entry)) insertedCount++;
     }
+    return insertedCount;
   });
-};
 
 interface DeleteUserTimeEntryByID {
   userID: number;
@@ -113,11 +120,12 @@ interface DeleteUserTimeEntryByID {
 export const deleteUserTimeEntryByID = ({
   userID,
   timeEntryID,
-}: DeleteUserTimeEntryByID) => {
-  sql.run`
+}: DeleteUserTimeEntryByID): boolean => {
+  const { changes } = sql.run`
     DELETE FROM time_entry
     WHERE time_entry_id = ${timeEntryID} AND user_id = ${userID}
   `;
+  return Boolean(changes);
 };
 
 type ExportEntry = Pick<

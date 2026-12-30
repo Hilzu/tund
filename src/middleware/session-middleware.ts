@@ -82,9 +82,9 @@ export const createSession = async (
 export const destroySession = (
   c: Context,
   sessionID: string | undefined,
-): void => {
+): boolean => {
   clearSessionCookies(c);
-  if (sessionID) deleteSession(sessionID);
+  return sessionID !== undefined && deleteSession(sessionID);
 };
 
 export interface UserMiddlewareVariables extends SessionVariables {

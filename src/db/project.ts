@@ -1,10 +1,11 @@
 import { sql } from "./db.ts";
 
-export const createProject = (name: string, createdBy: number): void => {
-  sql.run`
+export const createProject = (name: string, createdBy: number): number => {
+  const { lastInsertRowid } = sql.run`
     INSERT INTO customer (name, created_by)
     VALUES (${name}, ${createdBy})
   `;
+  return Number(lastInsertRowid);
 };
 
 export const getProjects = () =>

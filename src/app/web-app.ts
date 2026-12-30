@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
 import { origin } from "../config.ts";
 import { getUserByID } from "../db/user.ts";
 import type { HonoVariables } from "../app.ts";
@@ -15,7 +16,17 @@ export const webApp = new Hono<{ Variables: HonoVariables }>();
 
 webApp.use(secureHeaders());
 
-webApp.use(csrf({ origin: origin.origin }));
+const checkCsrf = csrf({ origin: origin.origin });
+webApp.use(async (c, next) => {
+  try {
+    return await checkCsrf(c, next);
+  } catch (error) {
+    if (error instanceof HTTPException && error.status === 403) {
+      c.set("failureReason", "csrf_rejected");
+    }
+    throw error;
+  }
+});
 
 webApp.route("/logout", logoutApp);
 

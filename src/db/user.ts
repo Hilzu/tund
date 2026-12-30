@@ -24,9 +24,9 @@ export const createUser = async (
     password: string;
     isAdmin?: boolean;
   },
-): Promise<boolean> => {
+): Promise<{ userID: number } | undefined> => {
   const passwordHash = await hashPasswordAsync(userCreate.password);
-  const { changes } = sql.run`
+  const { changes, lastInsertRowid } = sql.run`
     INSERT INTO app_user (username, password_hash, start_date, is_admin)
     VALUES (
       ${userCreate.username},
@@ -36,7 +36,7 @@ export const createUser = async (
     )
     ON CONFLICT(username) DO NOTHING
   `;
-  return Boolean(changes);
+  return changes ? { userID: Number(lastInsertRowid) } : undefined;
 };
 
 export const validateUserCredentials = async (

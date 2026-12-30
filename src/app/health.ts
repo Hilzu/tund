@@ -13,8 +13,11 @@ healthApp.get("/", (c) => {
   try {
     sql.get`SELECT 1`;
   } catch (error) {
+    const failureReason = "database_health_check_failed";
+    c.set("failureReason", failureReason);
     logger.error("Health check database query failed", error, {
       requestId: c.get("requestId"),
+      failureReason,
     });
     return c.json({ status: "error", ...version }, 503);
   }

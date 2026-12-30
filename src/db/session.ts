@@ -29,8 +29,10 @@ export const getSession = (sessionId: string): Session | undefined => {
   ` as Session | undefined;
 };
 
-export const deleteSession = (sessionId: string): void => {
-  sql.run`DELETE FROM session WHERE session_id = ${sessionId}`;
+export const deleteSession = (sessionId: string): boolean => {
+  const { changes } =
+    sql.run`DELETE FROM session WHERE session_id = ${sessionId}`;
+  return Boolean(changes);
 };
 
 export const deleteOldSessions = () => {

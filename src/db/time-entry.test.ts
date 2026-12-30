@@ -25,7 +25,7 @@ await describe("time-entry repository", async () => {
   });
 
   await it("adds minutes to an existing entry with the same description", () => {
-    upsertTimeEntry({
+    const planningID = upsertTimeEntry({
       userID: 1,
       codeID: 10,
       entryDate: "2026-08-31",
@@ -33,6 +33,13 @@ await describe("time-entry repository", async () => {
       description: "Planning",
     });
     upsertTimeEntry({
+      userID: 1,
+      codeID: 10,
+      entryDate: "2026-08-31",
+      minutes: 15,
+      description: undefined,
+    });
+    const updatedID = upsertTimeEntry({
       userID: 1,
       codeID: 10,
       entryDate: "2026-08-31",
@@ -44,16 +51,10 @@ await describe("time-entry repository", async () => {
       codeID: 10,
       entryDate: "2026-08-31",
       minutes: 15,
-      description: undefined,
-    });
-    upsertTimeEntry({
-      userID: 1,
-      codeID: 10,
-      entryDate: "2026-08-31",
-      minutes: 15,
       description: " ",
     });
 
+    assert.equal(updatedID, planningID);
     assert.deepEqual(
       getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => [
         entry.description,
