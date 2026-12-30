@@ -55,7 +55,9 @@ Place new code in the layer that already owns the relevant behavior. Follow adja
 - Use JSX only in `.tsx` files under `src/views/`. Routes call page components as functions, for example `c.html(LoginPage(props))`.
 - Keep client-side scripts in `public/static/` rather than inline in views.
 - Validate untrusted input at the application boundary.
-- Add or update `node:test` coverage for behavior changes and bug fixes.
+- Represent calendar dates as `Temporal.PlainDate` and months as `Temporal.PlainYearMonth`. Convert them to `YYYY-MM-DD` and `YYYY-MM` strings only when reading or writing SQLite, logging, or passing them to views, and parse input with the schemas in `src/service/date.ts`. Client scripts in `public/static/` keep using `Date`, because not every browser supports Temporal.
+- Add or update `node:test` coverage for behavior changes and bug fixes. For logic over dates and other wide input ranges, add property-based tests with `forAll` from `src/test/property.ts`; a failure prints a `PROPERTY_SEED` that reproduces it.
+- `assert.deepEqual` treats any two Temporal objects as equal, so compare their `toString()` values or use `.equals()`.
 
 ## Browser testing
 

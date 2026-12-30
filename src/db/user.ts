@@ -4,13 +4,20 @@ import { sql } from "./db.ts";
 export interface User {
   userID: number;
   username: string;
-  startDate: string;
+  startDate: Temporal.PlainDate;
   isAdmin: boolean;
 }
 
-type UserRow = Omit<User, "isAdmin"> & { isAdmin: number };
+type UserRow = Omit<User, "startDate" | "isAdmin"> & {
+  startDate: string;
+  isAdmin: number;
+};
 
-const toUser = (row: UserRow): User => ({ ...row, isAdmin: row.isAdmin === 1 });
+const toUser = (row: UserRow): User => ({
+  ...row,
+  startDate: Temporal.PlainDate.from(row.startDate),
+  isAdmin: row.isAdmin === 1,
+});
 
 export const getUsers = () =>
   sql.all`
@@ -31,7 +38,7 @@ export const createUser = async (
     VALUES (
       ${userCreate.username},
       ${passwordHash},
-      ${userCreate.startDate},
+      ${userCreate.startDate.toString()},
       ${Number(userCreate.isAdmin ?? false)}
     )
     ON CONFLICT(username) DO NOTHING

@@ -27,7 +27,12 @@ const { createUser } = await import("../db/user.ts");
 const { insertTestCode } = await import("./database.ts");
 
 await migrate();
-assert.ok(await createUser({ ...e2eDemoUser, startDate: e2eUserStartDate }));
+assert.ok(
+  await createUser({
+    ...e2eDemoUser,
+    startDate: Temporal.PlainDate.from(e2eUserStartDate),
+  }),
+);
 for (const code of e2eCodes) {
   insertTestCode({ ...code, userID: 1 });
 }

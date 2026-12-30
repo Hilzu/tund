@@ -1,19 +1,22 @@
 import { parseArgs } from "node:util";
-import { z } from "zod";
 import { createUser } from "../db/user.ts";
 import { logger } from "../logger.ts";
-import { dateToISODateString } from "../service/date.ts";
+import {
+  isReasonableStartDate,
+  PlainDateSchema,
+  today as getToday,
+} from "../service/date.ts";
 
 export interface CreateUserArgs {
   username: string;
   password: string;
-  startDate: string;
+  startDate: Temporal.PlainDate;
   isAdmin: boolean;
 }
 
 export const parseCreateUserArgs = (
   argv: string[],
-  today: Date = new Date(),
+  today: Temporal.PlainDate = getToday(),
 ): CreateUserArgs => {
   const { values: args } = parseArgs({
     args: argv,
@@ -29,9 +32,18 @@ export const parseCreateUserArgs = (
     throw new Error("Both --username and --password must be provided");
   }
 
-  const startDate = args["start-date"] ?? dateToISODateString(today);
-  if (!z.iso.date().safeParse(startDate).success) {
-    throw new Error("--start-date must be a valid date in YYYY-MM-DD format");
+  let startDate = today;
+  if (args["start-date"] !== undefined) {
+    const parsed = PlainDateSchema.safeParse(args["start-date"]);
+    if (!parsed.success) {
+      throw new Error("--start-date must be a valid date in YYYY-MM-DD format");
+    }
+    startDate = parsed.data;
+  }
+  if (!isReasonableStartDate(startDate, today)) {
+    throw new Error(
+      "--start-date must be on or after 2000-01-01 and at most a year from today",
+    );
   }
 
   return {

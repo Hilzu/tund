@@ -7,7 +7,11 @@ import {
   userRequired,
   type UserMiddlewareVariables,
 } from "../middleware/session-middleware.ts";
-import { dateToISODateString } from "../service/date.ts";
+import {
+  isReasonableStartDate,
+  PlainDateSchema,
+  today,
+} from "../service/date.ts";
 import { formatProject } from "../service/format.ts";
 import { passwordWorkGuard } from "../service/login-guard.ts";
 import {
@@ -27,25 +31,13 @@ interface AdminEnv {
 
 export const adminApp = new Hono<AdminEnv>();
 
-const earliestStartDate = "2000-01-01";
-
-// A start date far in the past makes the time-entry month menu list every
-// month since then, so admin typos such as year 0026 are rejected.
-const isReasonableStartDate = (date: string): boolean => {
-  const latest = new Date();
-  latest.setFullYear(latest.getFullYear() + 1);
-  return date >= earliestStartDate && date <= dateToISODateString(latest);
-};
-
 const UserForm = z.object({
   username: z.string().trim().min(1).max(256),
   password: z.string().min(1).max(1024),
-  startDate: z.iso
-    .date()
-    .refine(
-      isReasonableStartDate,
-      "Aloituspäivän on oltava 1.1.2000 tai myöhemmin ja enintään vuoden päässä",
-    ),
+  startDate: PlainDateSchema.refine(
+    (date) => isReasonableStartDate(date),
+    "Aloituspäivän on oltava 1.1.2000 tai myöhemmin ja enintään vuoden päässä",
+  ),
 });
 const ProjectForm = z.object({ name: z.string().trim().min(1).max(256) });
 const CodeForm = z.object({
@@ -65,8 +57,11 @@ const renderUsers = (
 ) =>
   c.html(
     AdminUsers({
-      users: getUsers(),
-      startDate: dateToISODateString(new Date()),
+      users: getUsers().map((user) => ({
+        ...user,
+        startDate: user.startDate.toString(),
+      })),
+      startDate: today().toString(),
       ...props,
     }),
     status,

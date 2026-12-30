@@ -9,12 +9,13 @@ await describe("create-user CLI", async () => {
   before(initializeTestDatabase);
   beforeEach(resetTestDatabase);
 
-  await it("defaults the start date to today's local date", () => {
+  await it("defaults the start date to today", () => {
+    const args = parseCreateUserArgs(
+      ["-u", "alice", "-p", "secret"],
+      Temporal.PlainDate.from("2026-01-02"),
+    );
     assert.deepEqual(
-      parseCreateUserArgs(
-        ["-u", "alice", "-p", "secret"],
-        new Date(2026, 0, 2, 23, 30),
-      ),
+      { ...args, startDate: args.startDate.toString() },
       {
         username: "alice",
         password: "secret",
@@ -33,7 +34,7 @@ await describe("create-user CLI", async () => {
         "secret",
         "--start-date",
         "2025-12-31",
-      ]).startDate,
+      ]).startDate.toString(),
       "2025-12-31",
     );
   });
@@ -48,6 +49,19 @@ await describe("create-user CLI", async () => {
         () =>
           parseCreateUserArgs(["-u", "alice", "-p", "secret", "-s", startDate]),
         /--start-date must be a valid date/,
+      );
+    }
+  });
+
+  await it("rejects start dates before 2000 or over a year ahead", () => {
+    for (const startDate of ["1999-12-31", "2027-01-03"]) {
+      assert.throws(
+        () =>
+          parseCreateUserArgs(
+            ["-u", "alice", "-p", "secret", "-s", startDate],
+            Temporal.PlainDate.from("2026-01-02"),
+          ),
+        /--start-date must be on or after 2000-01-01/,
       );
     }
   });

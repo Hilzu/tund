@@ -1,29 +1,50 @@
-export const isoDateStringToDate = (dateString: string): Date => {
-  return new Date(`${dateString}T00:00:00`);
-};
+import { z } from "zod";
 
-export const dateToISOMonthString = (date: Date): string => {
-  const year = String(date.getFullYear());
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${year}-${month}`;
-};
+export const today = (): Temporal.PlainDate => Temporal.Now.plainDateISO();
 
-export const dateToISODateString = (date: Date): string => {
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${dateToISOMonthString(date)}-${day}`;
-};
+export const currentMonth = (): Temporal.PlainYearMonth =>
+  today().toPlainYearMonth();
 
-export const getWeekdaysInRange = (start: string, end: string): string[] => {
+/** A YYYY-MM-DD string parsed into a calendar date. */
+export const PlainDateSchema = z.iso
+  .date()
+  .transform((value) => Temporal.PlainDate.from(value));
+
+const monthPattern = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+
+/** A YYYY-MM string parsed into a calendar month. */
+export const PlainYearMonthSchema = z
+  .string()
+  .regex(monthPattern, "Kuukausi on muodossa YYYY-MM")
+  .transform((value) => Temporal.PlainYearMonth.from(value));
+
+export const isWeekday = (date: Temporal.PlainDate): boolean =>
+  date.dayOfWeek <= 5;
+
+/** Returns the weekdays from `start` to `end`, both included. */
+export const getWeekdaysInRange = (
+  start: Temporal.PlainDate,
+  end: Temporal.PlainDate,
+): Temporal.PlainDate[] => {
   const dates = [];
-  const current = isoDateStringToDate(start);
-  const last = isoDateStringToDate(end);
-
-  while (current <= last) {
-    if (current.getDay() !== 0 && current.getDay() !== 6) {
-      dates.push(dateToISODateString(current));
-    }
-    current.setDate(current.getDate() + 1);
+  for (
+    let current = start;
+    Temporal.PlainDate.compare(current, end) <= 0;
+    current = current.add({ days: 1 })
+  ) {
+    if (isWeekday(current)) dates.push(current);
   }
-
   return dates;
 };
+
+export const earliestStartDate = Temporal.PlainDate.from("2000-01-01");
+
+// A start date far in the past makes the time-entry month menu list every
+// month since then, so typos such as year 0026 are rejected. The database
+// enforces the same earliest date.
+export const isReasonableStartDate = (
+  date: Temporal.PlainDate,
+  now: Temporal.PlainDate = today(),
+): boolean =>
+  Temporal.PlainDate.compare(date, earliestStartDate) >= 0 &&
+  Temporal.PlainDate.compare(date, now.add({ years: 1 })) <= 0;

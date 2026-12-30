@@ -1,11 +1,10 @@
 import writeExcelFile, { type SheetData } from "write-excel-file/node";
 import { getTimeEntriesForExport } from "../db/time-entry.ts";
 import { formatDateShort } from "./format.ts";
-import { isoDateStringToDate } from "./date.ts";
 
 interface ExcelExportParams {
   userID: number;
-  month: string;
+  month: Temporal.PlainYearMonth;
 }
 
 const columns = [
@@ -26,7 +25,7 @@ export const excelExport = async (
   ];
   for (const entry of getTimeEntriesForExport(userID, month)) {
     sheetData.push([
-      formatDateShort(isoDateStringToDate(entry.entryDate)),
+      formatDateShort(entry.entryDate),
       entry.minutes / 60,
       entry.codeText,
       entry.description,

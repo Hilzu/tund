@@ -20,11 +20,16 @@ import {
   formatProject,
 } from "../service/format.ts";
 import {
-  dateToISODateString,
-  dateToISOMonthString,
+  currentMonth,
   getWeekdaysInRange,
-  isoDateStringToDate,
+  PlainDateSchema,
+  PlainYearMonthSchema,
+  today,
 } from "../service/date.ts";
+import {
+  generateCalendarItems,
+  generateMonthOptions,
+} from "../service/calendar.ts";
 import {
   type UserMiddlewareVariables,
   userRequired,
@@ -36,70 +41,9 @@ export const timeEntryApp = new Hono<{ Variables: HonoVariables }>();
 
 type FieldErrors = Record<string, { errors: string[] } | undefined> | undefined;
 
-const QueryParams = z
-  .object({
-    month: z
-      .string()
-      .regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, "Kuukausi on muodossa YYYY-MM")
-      .catch(() => dateToISOMonthString(new Date())),
-  })
-  .default({ month: "" });
-
-const generateCalendarItems = (
-  month: string,
-  hoursByDate: Map<string, TimeEntry[]>,
-): { date: number; className: string }[] => {
-  const calendarItems = [];
-  const calendarDate = isoDateStringToDate(`${month}-01`);
-  const currentMonth = calendarDate.getMonth();
-  const end = new Date(calendarDate);
-  end.setMonth(end.getMonth() + 1);
-  calendarDate.setDate(
-    calendarDate.getDate() - ((calendarDate.getDay() + 6) % 7),
-  );
-  // A month occupies at most six calendar weeks, including the faded days.
-  while (
-    calendarItems.length < 42 &&
-    (calendarDate < end || calendarDate.getDay() !== 1)
-  ) {
-    let className = "";
-    if (calendarDate.getMonth() !== currentMonth) {
-      className = "cal-fade";
-    } else {
-      const dateKey = dateToISODateString(calendarDate);
-      const entries = hoursByDate.get(dateKey) ?? [];
-      const totalHours =
-        entries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
-      if (totalHours === 7.5) className = "cal-full";
-      else if (totalHours !== 0) className = "cal-partial";
-    }
-    calendarItems.push({ date: calendarDate.getDate(), className });
-    calendarDate.setDate(calendarDate.getDate() + 1);
-  }
-  return calendarItems;
-};
-
-const generateMonthOptions = (
-  start: string,
-  selectedMonth: string,
-): { value: string; label: string; selected: boolean }[] => {
-  const options = [];
-  const end = new Date();
-  const current = isoDateStringToDate(start);
-  current.setDate(1);
-  while (current <= end) {
-    options.push({
-      value: dateToISOMonthString(current),
-      label: current.toLocaleDateString("fi-FI", {
-        year: "numeric",
-        month: "long",
-      }),
-      selected: dateToISOMonthString(current) === selectedMonth,
-    });
-    current.setMonth(current.getMonth() + 1);
-  }
-  return options;
-};
+const QueryParams = z.object({
+  month: PlainYearMonthSchema.catch(() => currentMonth()),
+});
 
 const formatBillingCode = ({
   codeText,
@@ -140,12 +84,11 @@ const timeEntryData = (
   const totalHours =
     timeEntries.reduce((sum, entry) => sum + entry.minutes, 0) / 60;
 
-  const hoursByDate = Map.groupBy(timeEntries, (entry) => entry.entryDate);
-  const calendarItems = generateCalendarItems(month, hoursByDate);
+  const calendarItems = generateCalendarItems(month, timeEntries);
 
   const timeEntriesView = timeEntries.map((entry) => ({
     ...entry,
-    entryDate: formatDateMedium(isoDateStringToDate(entry.entryDate)),
+    entryDate: formatDateMedium(entry.entryDate),
     codeLabel: formatBillingCode(entry),
     hours: formatHours(entry.minutes / 60),
   }));
@@ -154,11 +97,10 @@ const timeEntryData = (
 
   const codes = getCodes();
   const selectedCodeID = formValue(fieldValues?.codeID);
-  const today = dateToISODateString(new Date());
   return {
     timeEntries: timeEntriesView,
     errors,
-    exportHref: `/export?month=${month}`,
+    exportHref: `/export?month=${month.toString()}`,
     hoursByCode,
     totalHours: formatHours(totalHours),
     calendarItems,
@@ -168,7 +110,7 @@ const timeEntryData = (
         type: "date",
         name: "entryDate",
         label: "Päivämäärä",
-        value: formValue(fieldValues?.entryDate) ?? today,
+        value: formValue(fieldValues?.entryDate) ?? today().toString(),
         errors: fieldErrors?.entryDate?.errors,
       },
       repeatUntil: {
@@ -228,10 +170,10 @@ timeEntryApp.get("/", userRequired, (c) => {
 
 const CreateTimeEntry = z
   .object({
-    entryDate: z.iso.date(),
+    entryDate: PlainDateSchema,
     repeatUntil: z.preprocess(
       (value) => (value === "" ? undefined : value),
-      z.iso.date().optional(),
+      PlainDateSchema.optional(),
     ),
     codeID: z
       .string({ error: "Valitse tuntikoodi" })
@@ -251,7 +193,7 @@ const CreateTimeEntry = z
   .superRefine((data, context) => {
     if (!data.repeatUntil) return;
 
-    if (data.repeatUntil < data.entryDate) {
+    if (Temporal.PlainDate.compare(data.repeatUntil, data.entryDate) < 0) {
       context.addIssue({
         code: "custom",
         path: ["repeatUntil"],
@@ -260,9 +202,8 @@ const CreateTimeEntry = z
       return;
     }
 
-    const maximumEndDate = isoDateStringToDate(data.entryDate);
-    maximumEndDate.setDate(maximumEndDate.getDate() + 366);
-    if (data.repeatUntil > dateToISODateString(maximumEndDate)) {
+    const maximumEndDate = data.entryDate.add({ days: 366 });
+    if (Temporal.PlainDate.compare(data.repeatUntil, maximumEndDate) > 0) {
       context.addIssue({
         code: "custom",
         path: ["repeatUntil"],
@@ -318,8 +259,8 @@ timeEntryApp.post("/", userRequired, async (c) => {
         );
         if (insertedCount > 0) {
           logOperation(c, "time_entry.repeat", user.userID, {
-            entryDate: data.entryDate,
-            repeatUntil: data.repeatUntil,
+            entryDate: data.entryDate.toString(),
+            repeatUntil: data.repeatUntil.toString(),
             codeID: data.codeID,
             insertedCount,
           });

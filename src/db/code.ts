@@ -37,7 +37,9 @@ export interface BillingCode {
   projectName: string;
 }
 
-const readBillingCode = (row: Record<string, SQLOutputValue>): BillingCode => ({
+export const readBillingCode = (
+  row: Record<string, SQLOutputValue>,
+): BillingCode => ({
   codeID: row.codeID as number,
   codeText: row.codeText as string,
   label: row.label as string | null,
