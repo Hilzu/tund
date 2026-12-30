@@ -7,6 +7,7 @@ import { logger } from "../logger.ts";
 export const healthApp = new Hono();
 
 healthApp.get("/", (c) => {
+  c.set("skipAccessLog", true);
   c.header("Cache-Control", "no-store");
   const version = { version: packageJson.version, revision: appRevision };
 

@@ -14,7 +14,12 @@ const cacheControl = "no-cache";
  * copy the browser has.
  */
 export const staticFiles = (root: string): MiddlewareHandler => {
-  const serve = serveStatic({ root });
+  const serve = serveStatic({
+    root,
+    onFound: (_path, c) => {
+      c.set("skipAccessLog", true);
+    },
+  });
   return async function staticFiles(c, next) {
     const res = await serve(c, next);
     // When no file matches, `serve` returns whatever the rest of the app did.
