@@ -19,6 +19,7 @@ import {
   type AdminCodesProps,
 } from "../views/admin.tsx";
 import { formValue } from "./form.ts";
+import { logOperation } from "./operation-log.ts";
 
 interface AdminEnv {
   Variables: UserMiddlewareVariables;
@@ -117,7 +118,10 @@ const renderCodes = (
 };
 
 adminApp.use("*", userRequired, async (c, next) => {
-  if (!c.get("user").isAdmin) return c.text("Ei käyttöoikeutta", 403);
+  if (!c.get("user").isAdmin) {
+    c.set("failureReason", "admin_required");
+    return c.text("Ei käyttöoikeutta", 403);
+  }
   return next();
 });
 
@@ -149,6 +153,7 @@ adminApp.post("/users", async (c) => {
     startDate: formValue(body.startDate)?.slice(0, 10) ?? "",
   };
   if (!result.success) {
+    c.set("failureReason", "invalid_user_form");
     return renderUsers(
       c,
       {
@@ -161,6 +166,7 @@ adminApp.post("/users", async (c) => {
   }
   const attempt = await passwordWorkGuard.run(() => createUser(result.data));
   if (attempt.limited) {
+    c.set("failureReason", "password_work_saturated");
     c.header("Retry-After", String(attempt.retryAfter));
     return renderUsers(
       c,
@@ -173,6 +179,7 @@ adminApp.post("/users", async (c) => {
     );
   }
   if (!attempt.value) {
+    c.set("failureReason", "username_already_exists");
     return renderUsers(
       c,
       {
@@ -182,6 +189,9 @@ adminApp.post("/users", async (c) => {
       409,
     );
   }
+  logOperation(c, "admin.user.create", c.get("user").userID, {
+    targetUserID: attempt.value.userID,
+  });
   return c.redirect("/admin/users?created=1", 303);
 });
 
@@ -189,6 +199,7 @@ adminApp.post("/projects", async (c) => {
   const body = await c.req.parseBody();
   const result = ProjectForm.safeParse(body);
   if (!result.success) {
+    c.set("failureReason", "invalid_project_form");
     return renderProjects(
       c,
       {
@@ -198,7 +209,9 @@ adminApp.post("/projects", async (c) => {
       400,
     );
   }
-  createProject(result.data.name, c.get("user").userID);
+  const { userID } = c.get("user");
+  const projectID = createProject(result.data.name, userID);
+  logOperation(c, "admin.project.create", userID, { projectID });
   return c.redirect("/admin/projects?created=1", 303);
 });
 
@@ -211,6 +224,7 @@ adminApp.post("/codes", async (c) => {
     codeLabel: formValue(body.label)?.slice(0, 256),
   };
   if (!result.success) {
+    c.set("failureReason", "invalid_billing_code_form");
     return renderCodes(
       c,
       {
@@ -222,13 +236,15 @@ adminApp.post("/codes", async (c) => {
     );
   }
   const { projectID, codeText, label } = result.data;
+  const { userID } = c.get("user");
   const outcome = createCode({
     projectID,
     codeText,
     label: label || codeText,
-    createdBy: c.get("user").userID,
+    createdBy: userID,
   });
   if (outcome === "missing-project") {
+    c.set("failureReason", "project_unavailable");
     return renderCodes(
       c,
       {
@@ -239,6 +255,7 @@ adminApp.post("/codes", async (c) => {
     );
   }
   if (outcome === "duplicate") {
+    c.set("failureReason", "billing_code_already_exists");
     return renderCodes(
       c,
       {
@@ -250,5 +267,9 @@ adminApp.post("/codes", async (c) => {
       409,
     );
   }
+  logOperation(c, "admin.billing_code.create", userID, {
+    projectID,
+    codeID: outcome,
+  });
   return c.redirect("/admin/codes?created=1", 303);
 });

@@ -30,6 +30,7 @@ import {
   userRequired,
 } from "../middleware/session-middleware.ts";
 import { formValue } from "./form.ts";
+import { logOperation } from "./operation-log.ts";
 
 export const timeEntryApp = new Hono<{ Variables: HonoVariables }>();
 
@@ -293,6 +294,7 @@ timeEntryApp.post("/", userRequired, async (c) => {
     case "create": {
       const result = CreateTimeEntry.safeParse(body);
       if (!result.success) {
+        c.set("failureReason", "invalid_time_entry");
         const error = z.treeifyError(result.error);
         c.status(400);
         hasErrors = true;
@@ -305,7 +307,7 @@ timeEntryApp.post("/", userRequired, async (c) => {
       const minutes = Math.round(data.hours * 60);
       if (data.repeatUntil) {
         const entryDates = getWeekdaysInRange(data.entryDate, data.repeatUntil);
-        insertTimeEntries(
+        const insertedCount = insertTimeEntries(
           entryDates.map((entryDate) => ({
             userID: user.userID,
             entryDate,
@@ -314,20 +316,30 @@ timeEntryApp.post("/", userRequired, async (c) => {
             description: data.description,
           })),
         );
+        if (insertedCount > 0) {
+          logOperation(c, "time_entry.repeat", user.userID, {
+            entryDate: data.entryDate,
+            repeatUntil: data.repeatUntil,
+            codeID: data.codeID,
+            insertedCount,
+          });
+        }
       } else {
-        upsertTimeEntry({
+        const timeEntryID = upsertTimeEntry({
           userID: user.userID,
           entryDate: data.entryDate,
           codeID: data.codeID,
           minutes,
           description: data.description,
         });
+        logOperation(c, "time_entry.add", user.userID, { timeEntryID });
       }
       break;
     }
     case "delete": {
       const result = DeleteTimeEntry.safeParse(body);
       if (!result.success) {
+        c.set("failureReason", "invalid_time_entry_id");
         const error = z.treeifyError(result.error);
         c.status(400);
         hasErrors = true;
@@ -337,13 +349,19 @@ timeEntryApp.post("/", userRequired, async (c) => {
       }
 
       const data = result.data;
-      deleteUserTimeEntryByID({
+      const deleted = deleteUserTimeEntryByID({
         userID: user.userID,
         timeEntryID: data.timeEntryID,
       });
+      if (deleted) {
+        logOperation(c, "time_entry.delete", user.userID, {
+          timeEntryID: data.timeEntryID,
+        });
+      }
       break;
     }
     default:
+      c.set("failureReason", "unknown_time_entry_action");
       c.status(400);
       hasErrors = true;
       errors = ["Tuntematon toiminto"];

@@ -1,5 +1,4 @@
 import writeExcelFile, { type SheetData } from "write-excel-file/node";
-import { logger } from "../logger.ts";
 import { getTimeEntriesForExport } from "../db/time-entry.ts";
 import { formatDateShort } from "./format.ts";
 import { isoDateStringToDate } from "./date.ts";
@@ -40,7 +39,6 @@ export const excelExport = async (
     sheet: "Tunnit",
     columns: columns.map(({ width }) => ({ width })),
   }).toBuffer();
-  logger.info("Excel export completed.");
   // A Buffer is a Uint8Array, but its type allows a SharedArrayBuffer behind
   // it, and Hono only accepts bodies backed by an ArrayBuffer. Copying the few
   // kilobytes satisfies the type without an assertion.

@@ -27,6 +27,7 @@ await it("reports database health and the deployed version without authenticatio
 });
 
 await it("returns an uncached 503 without leaking database errors", async (t) => {
+  const output = t.mock.method(console, "log");
   t.mock.method(sql, "get", () => {
     throw new Error("Private database path /var/lib/tund/db.sqlite");
   });
@@ -39,4 +40,11 @@ await it("returns an uncached 503 without leaking database errors", async (t) =>
     version: packageJson.version,
     revision,
   });
+  const request = output.mock.calls
+    .map(({ arguments: [line] }) => String(line))
+    .find((line) => line.includes("HTTP request"));
+  assert.match(
+    request ?? "",
+    /status=503.*failureReason=['"]database_health_check_failed['"]/,
+  );
 });

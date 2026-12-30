@@ -11,15 +11,15 @@ export const createCode = ({
   codeText: string;
   label: string;
   createdBy: number;
-}): "created" | "missing-project" | "duplicate" => {
-  const { changes } = sql.run`
+}): number | "missing-project" | "duplicate" => {
+  const { changes, lastInsertRowid } = sql.run`
     INSERT INTO code (customer_id, code_text, label, created_by)
     SELECT customer_id, ${codeText}, ${label}, ${createdBy}
     FROM customer
     WHERE customer_id = ${projectID} AND is_active = 1
     ON CONFLICT(customer_id, code_text) DO NOTHING
   `;
-  if (changes) return "created";
+  if (changes) return Number(lastInsertRowid);
   return (
       sql.get`
     SELECT 1 FROM customer WHERE customer_id = ${projectID} AND is_active = 1

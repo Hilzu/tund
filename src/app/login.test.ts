@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { before, it } from "node:test";
+import { app } from "../app.ts";
+import { logger } from "../logger.ts";
 import { initializeTestDatabase, insertTestUser } from "../test/database.ts";
 import { hashPassword } from "../service/password.ts";
 import { loginApp } from "./login.ts";
@@ -77,8 +79,23 @@ await it("bounds account key creation with a global request limit", async (t) =>
     const response = await post("global-test");
     assert.equal(response.status, attempt < 10 ? 401 : 429);
   }
-  const response = await post("new-account");
+  const output = t.mock.method(logger, "info");
+  const response = await app.request("/login", {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      origin: "http://localhost",
+    },
+    body: new URLSearchParams({
+      username: "new-account",
+      password: "wrong password",
+    }),
+  });
   assert.equal(response.status, 429);
   assert.equal(response.headers.get("ratelimit-limit"), "10000");
   assert.equal(response.headers.get("retry-after"), "900");
+  assert.equal(output.mock.calls[0]?.arguments[0], "HTTP request");
+  const fields = output.mock.calls[0].arguments[1];
+  assert.equal(fields?.failureReason, "global_rate_limit");
+  assert.equal(fields.requestId, response.headers.get("X-Request-Id"));
 });
