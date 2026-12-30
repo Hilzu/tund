@@ -17,7 +17,7 @@ export const staticFiles = (root: string): MiddlewareHandler => {
   const serve = serveStatic({
     root,
     onFound: (_path, c) => {
-      c.set("servedStaticFile", true);
+      c.set("skipAccessLog", true);
     },
   });
   return async function staticFiles(c, next) {

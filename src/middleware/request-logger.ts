@@ -40,8 +40,9 @@ export const requestLogger = (): MiddlewareHandler<{
     await next();
 
     const { status } = c.res;
-    const isHealthCheck = path === "/health" || path === "/health/";
-    if (status < 400 && (isHealthCheck || c.get("servedStaticFile"))) return;
+    // Routes that would flood the log mark successful responses as skippable;
+    // failures are always logged.
+    if (status < 400 && c.get("skipAccessLog")) return;
 
     const actorUserID = c.get("userID");
     logger.info("HTTP request", {
