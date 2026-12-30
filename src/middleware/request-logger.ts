@@ -40,7 +40,8 @@ export const requestLogger = (): MiddlewareHandler<{
     await next();
 
     const { status } = c.res;
-    if ((path === "/health" || path === "/health/") && status < 400) return;
+    const isHealthCheck = path === "/health" || path === "/health/";
+    if (status < 400 && (isHealthCheck || c.get("servedStaticFile"))) return;
 
     const actorUserID = c.get("userID");
     logger.info("HTTP request", {

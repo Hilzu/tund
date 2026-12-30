@@ -393,22 +393,37 @@ await describe("web application", async () => {
     assert.doesNotMatch(line, /client-supplied-id|private-query-value/);
   });
 
-  await it("logs the requested asset path for a 304 response", async (t) => {
+  await it("logs only failed static asset requests", async (t) => {
     const path = "/static/time-entry.js";
+    const output = t.mock.method(console, "log");
     const initial = await app.request(path);
+    assert.equal(initial.status, 200);
     const lastModified = initial.headers.get("last-modified");
     assert.ok(lastModified);
     await initial.body?.cancel();
 
-    const output = t.mock.method(console, "log");
     const response = await app.request(path, {
       headers: { "If-Modified-Since": lastModified },
     });
 
     assert.equal(response.status, 304);
-    const line = String(output.mock.calls[0]?.arguments[0]);
-    assert.match(line, /path=["']\/static\/time-entry\.js["'].*status=304/);
-    assert.doesNotMatch(line, /failureReason=/);
+    assert.equal(output.mock.calls.length, 0);
+
+    const missing = await app.request("/static/missing.js");
+    assert.equal(missing.status, 404);
+    assert.equal(output.mock.calls.length, 1);
+    assert.match(
+      String(output.mock.calls[0]?.arguments[0]),
+      /path=["']\/static\/missing\.js["'].*failureReason=["']route_not_found["']/,
+    );
+
+    const page = await app.request("/login");
+    assert.equal(page.status, 200);
+    assert.equal(output.mock.calls.length, 2);
+    assert.match(
+      String(output.mock.calls[1]?.arguments[0]),
+      /path=["']\/login["'].*status=200/,
+    );
   });
 
   await it("logs successful sign-ins with the verified user ID and without credentials", async (t) => {
