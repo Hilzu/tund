@@ -212,7 +212,12 @@ SELECT
   code_id,
   entry_date,
   minutes,
-  description
+  -- Early entries could store an empty description. The app stores blank
+  -- descriptions as NULL, and the unique index already treats them the same.
+  CASE
+    WHEN trim(description, char(9, 10, 13, 32)) = '' THEN NULL
+    ELSE description
+  END
 FROM time_entry;
 
 DROP TABLE time_entry;

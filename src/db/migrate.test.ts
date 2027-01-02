@@ -67,7 +67,9 @@ await describe("database migrations", async () => {
     sql.run`
       INSERT INTO time_entry
         (time_entry_id, created_by, code_id, entry_date, minutes, description)
-      VALUES (100, 1, 10, '2026-08-31', 90, 'Planning')
+      VALUES
+        (100, 1, 10, '2026-08-31', 90, 'Planning'),
+        (101, 1, 10, '2026-01-15', 390, '')
     `;
     assert.equal(schemaVersion(), 0);
 
@@ -101,6 +103,17 @@ await describe("database migrations", async () => {
           description: "Planning",
         },
       ],
+    );
+    assert.deepEqual(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-01"),
+      }).map(({ timeEntryID, minutes, description }) => ({
+        timeEntryID,
+        minutes,
+        description,
+      })),
+      [{ timeEntryID: 101, minutes: 390, description: null }],
     );
     assert.deepEqual(all("PRAGMA foreign_key_check"), []);
     assert.equal(sql.get`PRAGMA foreign_keys`?.foreign_keys, 1);
