@@ -525,7 +525,13 @@ await describe("web application", async () => {
       cookie,
     );
     assert.equal(response.status, 413);
-    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
+    assert.deepEqual(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }),
+      [],
+    );
   });
 
   await it("logs account throttling separately from password work saturation", async (t) => {
@@ -745,7 +751,10 @@ await describe("web application", async () => {
 
     assert.equal(response.status, 302);
     assert.equal(response.headers.get("location"), "/time-entry?month=2026-08");
-    const entries = getTimeEntries({ userID: 1, month: "2026-08" });
+    const entries = getTimeEntries({
+      userID: 1,
+      month: Temporal.PlainYearMonth.from("2026-08"),
+    });
     assert.equal(entries.length, 1);
     assert.equal(entries[0]?.minutes, 90);
     assert.equal(entries[0].description, "Planning");
@@ -757,7 +766,13 @@ await describe("web application", async () => {
       cookie,
     );
     assert.equal(deleted.status, 302);
-    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
+    assert.deepEqual(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }),
+      [],
+    );
     assert.deepEqual(operations(), [
       {
         action: "time_entry.add",
@@ -795,10 +810,10 @@ await describe("web application", async () => {
 
     assert.equal(response.status, 302);
     assert.deepEqual(
-      getTimeEntries({ userID: 1, month: "2026-09" }).map((entry) => [
-        entry.entryDate,
-        entry.minutes,
-      ]),
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-09"),
+      }).map((entry) => [entry.entryDate.toString(), entry.minutes]),
       [
         ["2026-09-04", 60],
         ["2026-09-03", 60],
@@ -864,7 +879,13 @@ await describe("web application", async () => {
         assert.match(await response.text(), new RegExp(testCase.message));
       });
     }
-    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-09" }), []);
+    assert.deepEqual(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-09"),
+      }),
+      [],
+    );
   });
 
   await it("re-renders submitted values with field errors", async () => {
@@ -917,7 +938,13 @@ await describe("web application", async () => {
         /<small id="code-id-error">Valitse tuntikoodi\.<\/small>/,
       );
     }
-    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
+    assert.deepEqual(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }),
+      [],
+    );
   });
 
   await it("does not delete another user's entry", async (t) => {
@@ -937,7 +964,13 @@ await describe("web application", async () => {
     );
 
     assert.equal(response.status, 302);
-    assert.equal(getTimeEntries({ userID: 2, month: "2026-08" }).length, 1);
+    assert.equal(
+      getTimeEntries({
+        userID: 2,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).length,
+      1,
+    );
     assert.deepEqual(operations(), []);
   });
 

@@ -10,23 +10,23 @@ export const formatHours = (hours: number): string => {
 export const formatProject = (projectID: number, projectName: string): string =>
   `#${String(projectID)} ${projectName}`;
 
-const mediumDateFormat = new Intl.DateTimeFormat("fi-FI", {
+const mediumDateFormat: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "short",
   day: "numeric",
   weekday: "short",
-});
-
-export const formatDateMedium = (date: Date): string => {
-  return mediumDateFormat.format(date);
 };
 
-const shortDateFormat = new Intl.DateTimeFormat("fi-FI", {
+export const formatDateMedium = (date: Temporal.PlainDate): string => {
+  return date.toLocaleString("fi-FI", mediumDateFormat);
+};
+
+const shortDateFormat: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
-});
+};
 
-export const formatDateShort = (date: Date): string => {
-  return shortDateFormat.format(date);
+export const formatDateShort = (date: Temporal.PlainDate): string => {
+  return date.toLocaleString("fi-FI", shortDateFormat);
 };

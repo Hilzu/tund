@@ -52,7 +52,7 @@ export interface AdminUsersProps extends Feedback {
   fieldErrors?:
     | Partial<Record<"username" | "password" | "startDate", string[]>>
     | undefined;
-  users: User[];
+  users: (Omit<User, "startDate"> & { startDate: string })[];
   startDate: string;
   username?: string | undefined;
 }

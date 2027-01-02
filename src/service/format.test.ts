@@ -9,7 +9,7 @@ await describe("Finnish formatting", async () => {
   });
 
   await it("formats medium and short dates", () => {
-    const date = new Date(2026, 7, 31);
+    const date = Temporal.PlainDate.from("2026-08-31");
     assert.equal(formatDateMedium(date), "ma 31.8.2026");
     assert.equal(formatDateShort(date), "31.08.2026");
   });

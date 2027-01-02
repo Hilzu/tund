@@ -28,38 +28,38 @@ await describe("time-entry repository", async () => {
     const planningID = upsertTimeEntry({
       userID: 1,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 60,
       description: "Planning",
     });
     upsertTimeEntry({
       userID: 1,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 15,
       description: undefined,
     });
     const updatedID = upsertTimeEntry({
       userID: 1,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 30,
       description: "  Planning ",
     });
     upsertTimeEntry({
       userID: 1,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 15,
       description: " ",
     });
 
     assert.equal(updatedID, planningID);
     assert.deepEqual(
-      getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => [
-        entry.description,
-        entry.minutes,
-      ]),
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).map((entry) => [entry.description, entry.minutes]),
       [
         ["Planning", 90],
         [null, 30],
@@ -72,17 +72,17 @@ await describe("time-entry repository", async () => {
       upsertTimeEntry({
         userID: 1,
         codeID: 10,
-        entryDate: "2026-08-31",
+        entryDate: Temporal.PlainDate.from("2026-08-31"),
         minutes: 60,
         description,
       });
     }
 
     assert.deepEqual(
-      getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => [
-        entry.description,
-        entry.minutes,
-      ]),
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).map((entry) => [entry.description, entry.minutes]),
       [
         ["Planning", 60],
         ["Code review", 60],
@@ -94,14 +94,14 @@ await describe("time-entry repository", async () => {
     upsertTimeEntry({
       userID: 1,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 60,
       description: undefined,
     });
     upsertTimeEntry({
       userID: 2,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 120,
       description: undefined,
     });
@@ -109,7 +109,7 @@ await describe("time-entry repository", async () => {
       {
         userID: 2,
         codeID: 10,
-        entryDate: "2026-09-01",
+        entryDate: Temporal.PlainDate.from("2026-09-01"),
         minutes: 30,
         description: undefined,
       },
@@ -118,14 +118,17 @@ await describe("time-entry repository", async () => {
       {
         userID: 1,
         codeID: 10,
-        entryDate: "2026-09-01",
+        entryDate: Temporal.PlainDate.from("2026-09-01"),
         minutes: 45,
         description: undefined,
       },
     ]);
 
     const minutesFor = (userID: number, month: string) =>
-      getTimeEntries({ userID, month }).map((entry) => entry.minutes);
+      getTimeEntries({
+        userID,
+        month: Temporal.PlainYearMonth.from(month),
+      }).map((entry) => entry.minutes);
     assert.deepEqual(minutesFor(1, "2026-08"), [60]);
     assert.deepEqual(minutesFor(2, "2026-08"), [120]);
     assert.deepEqual(minutesFor(1, "2026-09"), [45]);
@@ -136,24 +139,30 @@ await describe("time-entry repository", async () => {
     upsertTimeEntry({
       userID: 1,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 60,
       description: "Alice's work",
     });
     upsertTimeEntry({
       userID: 2,
       codeID: 10,
-      entryDate: "2026-08-30",
+      entryDate: Temporal.PlainDate.from("2026-08-30"),
       minutes: 120,
       description: "Bob's work",
     });
 
     assert.equal(
-      getTimeEntries({ userID: 1, month: "2026-08" })[0]?.minutes,
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      })[0]?.minutes,
       60,
     );
     assert.equal(
-      getTimeEntries({ userID: 2, month: "2026-08" })[0]?.minutes,
+      getTimeEntries({
+        userID: 2,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      })[0]?.minutes,
       120,
     );
   });
@@ -170,25 +179,31 @@ await describe("time-entry repository", async () => {
       {
         userID: 1,
         codeID: 10,
-        entryDate: "2026-08-31",
+        entryDate: Temporal.PlainDate.from("2026-08-31"),
         minutes: 60,
         description: undefined,
       },
       {
         userID: 1,
         codeID: 10,
-        entryDate: "2026-09-01",
+        entryDate: Temporal.PlainDate.from("2026-09-01"),
         minutes: 60,
         description: undefined,
       },
     ]);
 
     assert.equal(
-      getTimeEntries({ userID: 1, month: "2026-08" })[0]?.minutes,
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      })[0]?.minutes,
       45,
     );
     assert.equal(
-      getTimeEntries({ userID: 1, month: "2026-09" })[0]?.minutes,
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-09"),
+      })[0]?.minutes,
       60,
     );
   });
@@ -206,17 +221,17 @@ await describe("time-entry repository", async () => {
       {
         userID: 1,
         codeID: 10,
-        entryDate: "2026-08-31",
+        entryDate: Temporal.PlainDate.from("2026-08-31"),
         minutes: 60,
         description: "Code review",
       },
     ]);
 
     assert.deepEqual(
-      getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => [
-        entry.description,
-        entry.minutes,
-      ]),
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).map((entry) => [entry.description, entry.minutes]),
       [
         ["Planning", 45],
         ["Code review", 60],
@@ -230,21 +245,27 @@ await describe("time-entry repository", async () => {
         {
           userID: 1,
           codeID: 10,
-          entryDate: "2026-08-31",
+          entryDate: Temporal.PlainDate.from("2026-08-31"),
           minutes: 60,
           description: undefined,
         },
         {
           userID: 1,
           codeID: 999,
-          entryDate: "2026-09-01",
+          entryDate: Temporal.PlainDate.from("2026-09-01"),
           minutes: 60,
           description: undefined,
         },
       ]);
     }, /FOREIGN KEY constraint failed/);
 
-    assert.deepEqual(getTimeEntries({ userID: 1, month: "2026-08" }), []);
+    assert.deepEqual(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }),
+      [],
+    );
   });
 
   await it("does not delete another user's entry", () => {
@@ -257,10 +278,22 @@ await describe("time-entry repository", async () => {
     });
 
     deleteUserTimeEntryByID({ userID: 1, timeEntryID: 100 });
-    assert.equal(getTimeEntries({ userID: 2, month: "2026-08" }).length, 1);
+    assert.equal(
+      getTimeEntries({
+        userID: 2,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).length,
+      1,
+    );
 
     deleteUserTimeEntryByID({ userID: 2, timeEntryID: 100 });
-    assert.equal(getTimeEntries({ userID: 2, month: "2026-08" }).length, 0);
+    assert.equal(
+      getTimeEntries({
+        userID: 2,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).length,
+      0,
+    );
   });
 
   await it("filters by month and returns newest entries first", () => {
@@ -289,9 +322,12 @@ await describe("time-entry repository", async () => {
       minutes: 120,
     });
 
-    const entries = getTimeEntries({ userID: 1, month: "2026-08" });
+    const entries = getTimeEntries({
+      userID: 1,
+      month: Temporal.PlainYearMonth.from("2026-08"),
+    });
     assert.deepEqual(
-      entries.map((entry) => entry.entryDate),
+      entries.map((entry) => entry.entryDate.toString()),
       ["2026-08-31", "2026-08-01"],
     );
   });

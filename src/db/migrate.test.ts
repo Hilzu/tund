@@ -67,13 +67,15 @@ await describe("database migrations", async () => {
     sql.run`
       INSERT INTO time_entry
         (time_entry_id, created_by, code_id, entry_date, minutes, description)
-      VALUES (100, 1, 10, '2026-08-31', 90, 'Planning')
+      VALUES
+        (100, 1, 10, '2026-08-31', 90, 'Planning'),
+        (101, 1, 10, '2026-01-15', 390, '')
     `;
     assert.equal(schemaVersion(), 0);
 
     await migrate();
 
-    assert.equal(schemaVersion(), 3);
+    assert.equal(schemaVersion(), 4);
     assert.deepEqual(
       sql.all`SELECT is_admin FROM app_user ORDER BY user_id`.map(
         (row) => row.is_admin,
@@ -81,8 +83,12 @@ await describe("database migrations", async () => {
       [1, 1],
     );
     assert.deepEqual(
-      getTimeEntries({ userID: 1, month: "2026-08" }).map((entry) => ({
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).map((entry) => ({
         ...entry,
+        entryDate: entry.entryDate.toString(),
       })),
       [
         {
@@ -98,22 +104,39 @@ await describe("database migrations", async () => {
         },
       ],
     );
+    assert.deepEqual(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-01"),
+      }).map(({ timeEntryID, minutes, description }) => ({
+        timeEntryID,
+        minutes,
+        description,
+      })),
+      [{ timeEntryID: 101, minutes: 390, description: null }],
+    );
     assert.deepEqual(all("PRAGMA foreign_key_check"), []);
     assert.equal(sql.get`PRAGMA foreign_keys`?.foreign_keys, 1);
 
     upsertTimeEntry({
       userID: 2,
       codeID: 10,
-      entryDate: "2026-08-31",
+      entryDate: Temporal.PlainDate.from("2026-08-31"),
       minutes: 60,
       description: "Planning",
     });
     assert.equal(
-      getTimeEntries({ userID: 1, month: "2026-08" })[0]?.minutes,
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      })[0]?.minutes,
       90,
     );
     assert.equal(
-      getTimeEntries({ userID: 2, month: "2026-08" })[0]?.minutes,
+      getTimeEntries({
+        userID: 2,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      })[0]?.minutes,
       60,
     );
   });
@@ -123,8 +146,14 @@ await describe("database migrations", async () => {
       INSERT INTO app_user (username, password_hash) VALUES ('charlie', 'x')
     `;
     await migrate();
-    assert.equal(schemaVersion(), 3);
-    assert.equal(getTimeEntries({ userID: 1, month: "2026-08" }).length, 1);
+    assert.equal(schemaVersion(), 4);
+    assert.equal(
+      getTimeEntries({
+        userID: 1,
+        month: Temporal.PlainYearMonth.from("2026-08"),
+      }).length,
+      1,
+    );
     assert.equal(
       sql.get`SELECT is_admin FROM app_user WHERE username = 'charlie'`
         ?.is_admin,
@@ -132,9 +161,77 @@ await describe("database migrations", async () => {
     );
   });
 
+  await it("rejects values the app would not accept", () => {
+    const rejected = [
+      () =>
+        sql.run`INSERT INTO app_user (username, password_hash) VALUES (' ', 'x')`,
+      () =>
+        sql.run`
+          INSERT INTO app_user (username, password_hash)
+          VALUES (${"a".repeat(257)}, 'x')
+        `,
+      () =>
+        sql.run`
+          INSERT INTO app_user (username, password_hash, start_date)
+          VALUES ('dave', 'x', '1999-12-31')
+        `,
+      () =>
+        sql.run`
+          INSERT INTO app_user (username, password_hash, start_date)
+          VALUES ('dave', 'x', '2026-08-99')
+        `,
+      () =>
+        sql.run`
+          INSERT INTO time_entry (user_id, code_id, entry_date, minutes)
+          VALUES (1, 10, '2026-08-99', 60)
+        `,
+      () =>
+        sql.run`
+          INSERT INTO time_entry (user_id, code_id, entry_date, minutes)
+          VALUES (1, 10, 'not a date', 60)
+        `,
+      () =>
+        sql.run`INSERT INTO customer (created_by, name) VALUES (1, char(9, 10))`,
+      () =>
+        sql.run`
+          INSERT INTO code (created_by, customer_id, code_text)
+          VALUES (1, 1, '')
+        `,
+      () =>
+        sql.run`
+          INSERT INTO code (created_by, customer_id, code_text, label)
+          VALUES (1, 1, 'LONG', ${"a".repeat(257)})
+        `,
+      () =>
+        sql.run`
+          INSERT INTO time_entry (user_id, code_id, entry_date, minutes)
+          VALUES (1, 10, '2026-08-30', 0)
+        `,
+      () =>
+        sql.run`
+          INSERT INTO time_entry (user_id, code_id, entry_date, minutes, description)
+          VALUES (1, 10, '2026-08-30', 60, ' ')
+        `,
+      () =>
+        sql.run`
+          INSERT INTO time_entry (user_id, code_id, entry_date, minutes, description)
+          VALUES (1, 10, '2026-08-30', 60, ${"a".repeat(501)})
+        `,
+    ];
+    for (const insert of rejected) {
+      assert.throws(insert, /CHECK constraint failed/);
+    }
+
+    sql.run`
+      INSERT INTO time_entry (user_id, code_id, entry_date, minutes, description)
+      VALUES (1, 10, '2026-08-30', 1, ${"a".repeat(500)})
+    `;
+    sql.run`DELETE FROM time_entry WHERE entry_date = '2026-08-30'`;
+  });
+
   await it("rolls back a migration that leaves foreign key violations", async () => {
     const directory = await temporaryMigrations({
-      "0004_broken.sql": `
+      "0005_broken.sql": `
         CREATE TABLE broken (broken_id INTEGER PRIMARY KEY) STRICT;
         INSERT INTO time_entry (user_id, code_id, entry_date, minutes)
         VALUES (999, 10, '2026-08-31', 60);
@@ -143,14 +240,14 @@ await describe("database migrations", async () => {
 
     await assert.rejects(migrate(directory), /foreign key violations/);
 
-    assert.equal(schemaVersion(), 3);
+    assert.equal(schemaVersion(), 4);
     assert.equal(tableExists("broken"), false);
     assert.equal(sql.get`PRAGMA foreign_keys`?.foreign_keys, 1);
   });
 
   await it("rolls back a migration that fails partway", async () => {
     const directory = await temporaryMigrations({
-      "0004_partial.sql": `
+      "0005_partial.sql": `
         CREATE TABLE partial (partial_id INTEGER PRIMARY KEY) STRICT;
         SELECT * FROM missing_table;
       `,
@@ -158,12 +255,12 @@ await describe("database migrations", async () => {
 
     await assert.rejects(migrate(directory), /no such table: missing_table/);
 
-    assert.equal(schemaVersion(), 3);
+    assert.equal(schemaVersion(), 4);
     assert.equal(tableExists("partial"), false);
   });
 
   await it("rejects migration numbers with gaps", async () => {
-    const directory = await temporaryMigrations({ "0005_gap.sql": "" });
+    const directory = await temporaryMigrations({ "0006_gap.sql": "" });
     await assert.rejects(migrate(directory), /without gaps or duplicates/);
   });
 
@@ -177,7 +274,7 @@ await describe("database migrations", async () => {
 
     await assert.rejects(
       migrate(pathToFileURL(`${directory}/`)),
-      /schema version 3 is newer than the latest migration 1/,
+      /schema version 4 is newer than the latest migration 1/,
     );
   });
 });
