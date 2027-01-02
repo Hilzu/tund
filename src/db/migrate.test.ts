@@ -163,6 +163,21 @@ await describe("database migrations", async () => {
           VALUES ('dave', 'x', '1999-12-31')
         `,
       () =>
+        sql.run`
+          INSERT INTO app_user (username, password_hash, start_date)
+          VALUES ('dave', 'x', '2026-08-99')
+        `,
+      () =>
+        sql.run`
+          INSERT INTO time_entry (user_id, code_id, entry_date, minutes)
+          VALUES (1, 10, '2026-08-99', 60)
+        `,
+      () =>
+        sql.run`
+          INSERT INTO time_entry (user_id, code_id, entry_date, minutes)
+          VALUES (1, 10, 'not a date', 60)
+        `,
+      () =>
         sql.run`INSERT INTO customer (created_by, name) VALUES (1, char(9, 10))`,
       () =>
         sql.run`

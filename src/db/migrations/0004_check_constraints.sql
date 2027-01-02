@@ -4,6 +4,9 @@
 -- - usernames, project names and billing codes are not blank and are at most
 --   256 characters, and code labels are at most 256 characters
 -- - user start dates are on or after 2000-01-01
+-- - dates are valid YYYY-MM-DD dates. strftime() returns NULL for text that
+--   is not a date, and a CHECK that evaluates to NULL passes, so the date
+--   checks compare with IS instead of =
 -- - time entries have a positive number of minutes
 -- - time entry descriptions are either NULL or non-blank and at most 500
 --   characters
@@ -32,7 +35,7 @@ CREATE TABLE app_user_new (
   password_hash TEXT NOT NULL,
   start_date TEXT NOT NULL
     DEFAULT '2026-01-01'
-    CHECK (strftime('%F', start_date) = start_date AND start_date >= '2000-01-01'),
+    CHECK (strftime('%F', start_date) IS start_date AND start_date >= '2000-01-01'),
   is_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1))
 ) STRICT;
 
@@ -179,7 +182,7 @@ CREATE TABLE time_entry_new (
   user_id INTEGER NOT NULL REFERENCES app_user(user_id),
   code_id INTEGER NOT NULL REFERENCES code(code_id),
   entry_date TEXT NOT NULL
-    CHECK (strftime('%F', entry_date) = entry_date),
+    CHECK (strftime('%F', entry_date) IS entry_date),
   minutes INTEGER NOT NULL CHECK (minutes > 0 AND minutes <= 1440),
   description TEXT
     CHECK (
