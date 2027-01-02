@@ -1,5 +1,5 @@
--- The database now enforces the rules the app already validates, so a bug or
--- a manual edit cannot store values the app would never accept:
+-- The database now enforces the app's validation rules as a backstop, so a
+-- bug or a manual edit cannot store clearly invalid values:
 --
 -- - usernames, project names and billing codes are not blank and are at most
 --   256 characters, and code labels are at most 256 characters
@@ -11,9 +11,12 @@
 -- - time entry descriptions are either NULL or non-blank and at most 500
 --   characters
 --
--- SQLite's trim() removes only spaces by default, so the blank checks also
--- strip tabs and line breaks. length() counts characters, which is never more
--- than the UTF-16 length the app validates.
+-- The checks are looser than the app's validation, never stricter. SQLite's
+-- trim() removes only spaces by default, so the blank checks also strip tabs
+-- and line breaks, but not other Unicode whitespace such as U+00A0 that
+-- JavaScript's trim() removes. length() counts characters, while the app
+-- counts UTF-16 code units, so text with characters outside the Basic
+-- Multilingual Plane can be longer here than the app allows.
 --
 -- SQLite cannot add CHECK constraints to existing tables, so the tables are
 -- rebuilt. The migration runner disables foreign keys for the rebuild and runs
